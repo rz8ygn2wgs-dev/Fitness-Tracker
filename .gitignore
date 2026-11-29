@@ -1,0 +1,4 @@
+# never upload backups or personal files
+*backup*.json
+*.json
+.DS_Store
