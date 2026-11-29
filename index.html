@@ -622,6 +622,19 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   const before=mp[w]?clone(mp[w]):null;offerUndo('Week built',()=>{if(before)mp[w]=before;else delete mp[w];saveMp();render()});applyWeek(w,b);ed={};saveMp();render();return}});
 app.addEventListener('change',e=>{if(e.target.id==='glo'){const o=genOpts();o.lo=e.target.checked;ui.gen=o;saveUi()}});
 app.addEventListener('toggle',e=>{if(e.target.dataset?.rep){ui.rep=e.target.open}},true);
+
+// ---- add a meal plan, recipes or programs from a file, keeping everything already here ----
+function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){return 'That isn\'t a tracker file.'}
+ if(!b||b.app!=='adams-training-tracker'||!b.docs||typeof b.docs!=='object')return 'That isn\'t a tracker file.';
+ const D=b.docs,got=[];
+ if(D.mplan&&typeof D.mplan==='object'){const ws=Object.keys(D.mplan).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k));ws.forEach(k=>mp[k]=clone(D.mplan[k]));if(ws.length){saveMp();got.push(ws.length+' week'+(ws.length>1?'s':'')+' of meal plans')}}
+ if(D.foods){let r=0;(D.foods.recipes||[]).forEach(x=>{if(x&&x.name&&!recipes.some(y=>y.name===x.name)){recipes=[...recipes,clone(x)];r++}});
+  (D.foods.items||[]).forEach(c=>{if(Array.isArray(c)&&!custom.some(y=>y[0]===c[0]))custom=[...custom,clone(c)]});saveFoods();if(r)got.push(r+' recipe'+(r>1?'s':''))}
+ if(D.programs){let p=0;(D.programs.items||[]).forEach(x=>{if(x&&x.name&&!programs.some(y=>y.name===x.name)){programs=[...programs,clone(x)];p++}});if(p){savePrograms();got.push(p+' program'+(p>1?'s':''))}}
+ let dn=0;Object.keys(D).filter(k=>/^d-\d{4}-\d{2}-\d{2}$/.test(k)).forEach(k=>{const d=k.slice(2);if(!DAYS[d]){DAYS[d]=clone(D[k]);saveDoc(k,DAYS[d]);dn++}});if(dn)got.push(dn+' logged day'+(dn>1?'s':''));
+ return got.length?{ok:got}:'Nothing new to add: everything in that file is already here.'}
+app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
+ f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- views ----
 const tabs=[['today','Today'],['week','Week'],['food','Food'],['training','Training'],['plan','Plan'],['body','Body']];
 const view=()=>{const v=location.hash.slice(1);return tabs.some(t=>t[0]===v)||v==='setup'||v==='feedback'?v:'today'};
@@ -843,7 +856,8 @@ function backupCard(fr){if(fr)return `<details class="card" style="margin-top:16
  ${bkShow?`<div class="f" style="margin-top:8px"><label for="bkout">Your backup. If Copy didn't work, select all of this and copy it.</label><textarea id="bkout" readonly>${esc(backupText())}</textarea></div>`:''}
  <h3>Restore</h3><div class="f"><label for="bkin">Paste a backup here</label><textarea id="bkin" placeholder="Paste the whole backup text"></textarea></div>
  <div class="row" style="margin-top:8px"><button class="btn q" id="bkrest">Restore</button><label class="btn q" for="bkfile">Or choose a backup file</label><input id="bkfile" type="file" accept=".json,.txt,application/json,text/plain" style="display:none"></div>
- <p class="note">Restoring replaces what's on this device with what's in the backup.</p></div>`}
+ <p class="note">Restoring replaces what's on this device with what's in the backup.</p>
+ <h3>Add from a file</h3><p class="note" style="margin-top:0">Adds a meal plan, recipes or programs from a tracker file, and keeps everything already here.</p><label class="btn q" for="bkadd">Choose a file to add</label><input id="bkadd" type="file" accept=".json,.txt,application/json,text/plain" style="display:none"></div>`}
 function vFeedback(){const AR=['General','Today','Food','Training','Body','Settings','Something broke'];
  const mine=fb.slice().reverse().map(f=>`<div class="fbi">${esc(f.text)}<small>${esc(f.area)} · ${new Date(f.at).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</small></div>`).join('');
  const all=owner?allFb.flatMap(x=>x.items.map(f=>({...f,who:tn[x.id]||'A tester'}))).sort((a,b)=>b.at-a.at):[];
