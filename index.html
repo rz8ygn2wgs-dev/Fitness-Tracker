@@ -157,7 +157,7 @@ const OPEN=new Set(),FOLD=new Set();
 let ed={},sel=today,DAYS={},S={...DEF},custom=[],codes={},recipes=[],plan={train:[],rest:[]},programs=[],myEx=[],scan={},db=null,usr=null,uid=null,owner=false,state='loading',warn='';
 let bkMsg='',bkShow=false,sd=null,rec=null,fb=[],allFb=[],tn={},fbDraft='',fbArea='General',fbSent=false;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let ui=store.get('att-ui',{});ui={ex:EXG[0][1][0],sess:SESS[0],act:'Treadmill walk',meal:'Breakfast',food:BASE[0][0],pt:'train',pm:'Breakfast',pf:BASE[0][0],...ui};
+let ui=store.get('att-ui',{});(ui.fold||['meal']).forEach(k=>FOLD.add(k));ui={ex:EXG[0][1][0],sess:SESS[0],act:'Treadmill walk',meal:'Breakfast',food:BASE[0][0],pt:'train',pm:'Breakfast',pf:BASE[0][0],...ui};
 const saveUi=()=>store.set('att-ui',ui);
 // ---- foods, recipes ----
 const recRow=r=>[r.name,'1 serve',r.kcal,r.P,r.C,r.F,r.Fi,'serves',1,'recipe',+r.fl||0];
@@ -197,8 +197,9 @@ const mon=d=>{const w=(dt(d).getDay()+6)%7;return add(d,-w)};
 const dayPlan0=d=>(isTrain(d)?plan.train:plan.rest)||[];
 function expandMy(R){const my=R.my;if(!my||my.quick||!(my.ings||[]).length)return null;const sv=+my.serves||1,out=[];
  for(const g of my.ings){if(g.man){const nm=String(g.name||'').split(',')[0].trim(),q=String(g.name||'').match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/);const f=findFood(nm);if(!f||!q)return null;out.push([f[0],+q[1]/sv])}else{const f=findFood(g.food);if(!f)return null;out.push([f[0],(+g.amt||0)/sv])}}return out}
-function weekDay(d){const W=mp[mon(d)];if(!W||!W.s)return null;const di=(dt(d).getDay()+6)%7,out=[];SLOTS.forEach(sl=>{const v=W.s[di+'|'+sl],R=v&&recRef(v.r);if(!R)return;const ex=expandMy(R);if(ex)ex.forEach(([f,a])=>out.push([SLOTMEAL[sl],f,Math.round(a*10)/10]));else out.push([SLOTMEAL[sl],R.name,1])});if(!out.length)return null;extrasFor(d).forEach(e=>out.push([e.meal,e.food,+e.amt||1,!!e.opt]));return out}
-const dayPlan=d=>weekDay(d)||dayPlan0(d);
+function weekDay(d){const W=mp[mon(d)];if(!W||!W.s)return null;const di=(dt(d).getDay()+6)%7,out=[];SLOTS.forEach(sl=>{const v=W.s[di+'|'+sl],R=v&&recRef(v.r);if(!R)return;const ex=expandMy(R);if(ex)ex.forEach(([f,a])=>out.push([SLOTMEAL[sl],f,Math.round(a*10)/10]));else out.push([SLOTMEAL[sl],R.name,1])});if(!out.length)return null;addExtras(out,d);return out}
+function addExtras(out,d){const base=new Set(out.map(it=>it[1]));extrasFor(d).forEach(e=>{if(!base.has(e.food))out.push([e.meal,e.food,+e.amt||1,!!e.opt])});return out}
+const dayPlan=d=>weekDay(d)||addExtras(dayPlan0(d).map(it=>[...it]),d);
 // ---- storage: each person's data sits in their own private folder ----
 const chains={};
 const failMsg=e=>/perm|denied|forbid|unauth/i.test(String(e?.code||'')+String(e?.message||''))?'Your access to this app does not allow saving. Ask the person who shared it to give you access that lets you use it.':e?.code==='quota_exceeded'?'Storage is full, so this change was not saved.':'That change did not save. Check your connection and try again.';
@@ -648,7 +649,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='29 Nov 2026 (3)';
+const APP_VERSION='29 Nov 2026 (5)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -666,7 +667,7 @@ function extrasCard(){const k=ui.xt==='rest'?'rest':'train',L=(S.extras||{})[k]|
  return `<details class="card" ${ui.xopen?'open':''} data-xopen="1"><summary>Daily extras <small class="note" style="margin-left:auto">${((S.extras||{}).train||[]).length+((S.extras||{}).rest||[]).length?'added to every planned day':'none yet'}</small></summary>
  <p class="note" style="margin-top:0">Things you have every day on top of planned meals, such as coffees, a protein drink or a side of potato. They count in the week's totals, go on the shopping list and are logged with <b>Log to food diary</b>.</p>
  <div class="seg" role="group" aria-label="Extras for"><button class="chip" data-xt="train" aria-pressed="${k==='train'}">Training days</button><button class="chip" data-xt="rest" aria-pressed="${k==='rest'}">Rest days</button></div>
- ${L.map((e,i)=>{const r=foodRow(e);return `<div class="it"><span>${esc(e.food)}<small>${esc(e.meal)} · ${esc(amtTxt(e.food,e.amt))}${r?` · ${Math.round(r.kcal)} kcal · P ${r1(r.P)}`:''}</small></span><span></span><button class="x" data-xrm2="${i}" aria-label="Remove ${esc(e.food)}">×</button></div>`}).join('')||'<p class="note">Nothing yet.</p>'}
+ ${L.map((e,i)=>{const r=foodRow(e);return `<div class="it"><span>${esc(e.food)}<small>${esc(e.meal)}${e.opt?' · optional':''} · ${esc(amtTxt(e.food,e.amt))}${r?` · ${Math.round(r.kcal)} kcal · P ${r1(r.P)}`:''}</small></span><span></span><button class="x" data-xrm2="${i}" aria-label="Remove ${esc(e.food)}">×</button></div>`}).join('')||'<p class="note">Nothing yet.</p>'}
  ${L.length?`<p class="note">Extras total: ${Math.round(t.kcal)} kcal · P ${Math.round(t.P)} · C ${Math.round(t.C)} · F ${Math.round(t.F)}</p>`:''}
  <div class="row" style="margin-top:6px"><div class="f"><label for="xm">Meal</label><select id="xm">${MEALS.map(o=>opt(o,ui.xm||'Breakfast')).join('')}</select></div><div class="f w"><label for="xf">Food</label><select id="xf">${foodOpts(f0)}</select></div></div>
  <div class="row" style="margin-top:6px"><div class="f"><label for="xa">Amount (${esc(fd?fd[7]:'g')})</label><input id="xa" type="number" inputmode="decimal" step="any" min="0" placeholder="${fd&&fd[8]===1?1:100}"></div><button class="btn q" data-xadd2="1">Add</button></div></details>`}
@@ -1050,7 +1051,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
 });
 function doRestore(txt){const err=restore(txt);if(err){flash(err);return}sd=null;bkMsg='Restored.';bkShow=false;offerUndo('Backup restored',null);location.hash='today';render()}
 app.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&t.dataset.usebw){ui.sess='Bodyweight full body';saveUi();const y=day(sel);if(y.sets.length||y.session)mut(x=>x.session=ui.sess);else render()}});
-app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.fold!==undefined){d.open?FOLD.add(d.dataset.fold):FOLD.delete(d.dataset.fold)}},true);
+app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.fold!==undefined){d.open?FOLD.add(d.dataset.fold):FOLD.delete(d.dataset.fold);ui.fold=[...FOLD];saveUi()}},true);
 app.addEventListener('change',e=>{const t=e.target,id=t.id,ds=t.dataset;
  if(id==='bkfile'){const f=t.files?.[0];t.value='';if(!f)return;f.text().then(doRestore).catch(()=>flash('That file could not be read.'));return}
  if(id==='bcf'){const f=t.files?.[0];t.value='';if(!f)return;scan={state:'reading'};render();decodeFile(f).then(lookup).catch(er=>{scan={state:'fail',msg:er?.message==='lib'?'The barcode reader didn\'t load. Check your connection and try again, or type the numbers.':null};render()});return}
