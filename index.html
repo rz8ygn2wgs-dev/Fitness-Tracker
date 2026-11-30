@@ -75,6 +75,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .mrow:last-of-type{border:0}.mrow>input{width:24px;height:24px;margin:10px 0 0}
 .mh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0 2px;font-weight:600}.mh .v{font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
 .ais{display:grid;gap:2px;margin:2px 0 6px}.ai{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;min-height:40px;cursor:pointer}.ai input{width:20px;height:20px;margin:0}.ai small{display:block;color:var(--mute);font-size:12.5px}
+.rbg{margin:18px 2px 4px;color:var(--planT);font-size:17px}.rbg small{color:var(--mute);font-weight:500;font-size:13px}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}input,select,textarea{font-size:max(16px,1em)}
 .ot{border:2px solid var(--ink)}.ot .big{font-size:30px;font-weight:800;margin:4px 0 10px;font-variant-numeric:tabular-nums}.ot .lab{margin:0;font-size:13px;color:var(--mute)}.ot .ttl{margin:2px 0 0;font-size:18px;font-weight:700}
 .po{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;color:var(--ink);font-weight:600}.po b{color:#fff;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700}.po-why{display:block;font-size:12px;color:var(--mute)}
@@ -348,7 +349,7 @@ const mixFoods=MIX.map(o=>[o.name,'1 serve',...o.m,'serves',1,'mix']);
 const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 const SLOTS=['Breakfast','Lunch','Dinner','Snack','Evening snack'],SLOTMEAL={Breakfast:'Breakfast',Lunch:'Lunch',Dinner:'Dinner',Snack:'Afternoon snack','Evening snack':'Evening snack'};
 const STORES=['ALDI','Coles','Woolworths','IGA','Costco','Harris Farm','Butcher','Greengrocer','Asian grocer','Health food store'];
-const KINDS=['Chicken','Beef','Pork','Lamb','Fish','Prawns','Breakfast & snacks','Other'];
+const KINDS=['Chicken','Beef','Lamb','Pork','Fish','Prawns','Breakfast & snacks','Other'];
 const SHOP0={stores:[],custom:[],map:{},ticks:{},meals:true};
 let mp={},shop=clone(SHOP0),pmsg=false;
 const saveMp=()=>saveDoc('mplan',mp),saveShop=()=>saveDoc('shopping',shop);
@@ -421,11 +422,11 @@ function slotRow(di,sl,W){const k=di+'|'+sl,v=W.s[k],R=v&&recRef(v.r);
  <div class="sctl"><span class="stp"><button class="chip" data-mn="${k}:-1" aria-label="One serve less">−</button><span class="mnum">${v.n} serve${v.n>1?'s':''}</span><button class="chip" data-mn="${k}:1" aria-label="One serve more">+</button></span><span class="sctr"><button class="chip" data-mpick="${k}">Change</button><button class="x" data-mrm="${k}" aria-label="Remove ${esc(sl)}">×</button></span></div></div>`
  :`<button class="chip" data-mpick="${k}" style="justify-self:start">+ Add</button>`}</div>`}
 function picker(k){const[di,sl]=k.split('|'),q=(ui.mq||'').trim().toLowerCase(),kf=ui.mk||'All',all=allRecs();
- const list=all.filter(r=>(kf==='All'||kindOf(r.k)===kf)&&(!q||r.name.toLowerCase().includes(q))),shown=list.slice(0,40);
+ const list=all.filter(r=>(kf==='All'||kindOf(r.k)===kf)&&(!q||r.name.toLowerCase().includes(q))).sort((a,b)=>byProtein(a,b,kindOf(a.k),kindOf(b.k),a.name,b.name)),shown=list.slice(0,60);
  return `<div class="card pk"><b>${dayLab(+di)} ${sl.toLowerCase()}</b><div class="row" style="margin-top:6px"><div class="f w"><label for="mq">Search recipes</label><input id="mq" value="${esc(ui.mq||'')}" placeholder="e.g. chicken, slow-cooker, curry" autocomplete="off"></div><button class="btn q" data-mcancel="1">Cancel</button></div>
  <div class="chips">${['All',...(recipes.length?['My recipes']:[]),...KINDS].map(x=>`<button class="chip" data-mk="${x}" aria-pressed="${kf===x}">${x}</button>`).join('')}</div>
- <div class="pl">${shown.map(r=>`<button class="pick" data-mset="${esc(r.ref)}">${esc(r.name)}<small>${esc(r.sub)}${r.sub?' · ':''}${Math.round(r.m[0])} kcal · P ${r1(r.m[1])} · C ${r1(r.m[2])} · F ${r1(r.m[3])} a serve</small></button>`).join('')||'<p class="note">No recipes match.</p>'}</div>
- ${list.length>shown.length?`<p class="note">Showing 40 of ${list.length}. Type to narrow it down.</p>`:''}</div>`}
+ <div class="pl">${shown.map((r,i)=>`${i===0||kindOf(shown[i-1].k)!==kindOf(r.k)?`<p class="grp" style="margin:8px 0 2px">${esc(kindOf(r.k))}</p>`:''}<button class="pick" data-mset="${esc(r.ref)}">${esc(r.name)}<small>${esc(r.sub)}${r.sub?' · ':''}${Math.round(r.m[0])} kcal · P ${r1(r.m[1])} · C ${r1(r.m[2])} · F ${r1(r.m[3])} a serve</small></button>`).join('')||'<p class="note">No recipes match.</p>'}</div>
+ ${list.length>shown.length?`<p class="note">Showing 60 of ${list.length}. Type to narrow it down.</p>`:''}</div>`}
 function vMealWeek(){const w=pw(),W=wkGet(w),n=Object.keys(W.s||{}).length;
  return weekNav('Week of')+genCard()+extrasCard()+`<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><span><b>Cooking for</b><small class="note" style="display:block;margin:0">New meals start at this many serves</small></span>
  <span class="stp"><button class="chip" data-mppl="-1" aria-label="One person less">−</button><span class="mnum">${W.ppl} ${W.ppl>1?'people':'person'}</span><button class="chip" data-mppl="1" aria-label="One person more">+</button></span></div>
@@ -436,11 +437,11 @@ function vMealWeek(){const w=pw(),W=wkGet(w),n=Object.keys(W.s||{}).length;
   ${SLOTS.map(sl=>slotRow(di,sl,W)).join('')}${xs.length?`<p class="note" style="margin:6px 0 0">+ daily extras: ${xs.map(e=>esc(e.food.split(/[,(:]/)[0])).join(', ')}</p>`:''}${has?`<p class="note" style="margin-bottom:0">${xs.length?'Day total, one serve each':'One serve of each'}: ${Math.round(tot[0]).toLocaleString()} kcal · P ${Math.round(tot[1])} · C ${Math.round(tot[2])} · F ${Math.round(tot[3])}</p>`:''}</div>`}).join('')}
  <p class="note">Pick a recipe for any meal from the Recipe book or your own recipes. Log to food diary adds one serve of each planned meal to that day's food log.</p>`}
 function vRecipes(){const q=(ui.rq||'').trim().toLowerCase(),kf=ui.rk||'All',w=pw();
- const list=RB.filter(r=>(kf==='All'||kindOf(r.k)===kf)&&(!q||(r.t+' '+r.c+' '+r.pl.join(' ')).toLowerCase().includes(q)));
+ const list=RB.filter(r=>(kf==='All'||kindOf(r.k)===kf)&&(!q||(r.t+' '+r.c+' '+r.pl.join(' ')).toLowerCase().includes(q))).sort((a,b)=>byProtein(a,b,kindOf(a.k),kindOf(b.k),a.t,b.t)),cnt={};list.forEach(r=>{const g=kindOf(r.k);cnt[g]=(cnt[g]||0)+1});
  return `<h2>Recipe book</h2><p class="note" style="margin-top:-4px">${RB.length} low-FODMAP, low-carb recipes. Macros are per serve, from the Australian Food Composition Database (AFCD).</p>
  <div class="card"><div class="f"><label for="rbq">Search</label><input id="rbq" value="${esc(ui.rq||'')}" placeholder="e.g. slow-cooker, lamb, curry" autocomplete="off"></div>
  <div class="chips">${['All',...KINDS].map(x=>`<button class="chip" data-rbk="${x}" aria-pressed="${kf===x}">${x}</button>`).join('')}</div></div>
- ${list.map(r=>{const o=ed.rb===r.id;return `<div class="card rbc"><button class="rbh" data-rbo="${esc(r.id)}" aria-expanded="${o}"><b>${esc(r.t)}</b><small>${esc(r.s)}</small><small>${Math.round(r.m[0])} kcal · P ${r1(r.m[1])} g · C ${r1(r.m[2])} g · F ${r1(r.m[3])} g · fibre ${r1(r.m[4])} g a serve</small></button>
+ ${list.map((r,i)=>{const o=ed.rb===r.id,g=kindOf(r.k),hd=i===0||kindOf(list[i-1].k)!==g?grpHead(g,cnt[g]):'';return hd+`<div class="card rbc"><button class="rbh" data-rbo="${esc(r.id)}" aria-expanded="${o}"><b>${esc(r.t)}</b><small>${esc(r.s)}</small><small>${Math.round(r.m[0])} kcal · P ${r1(r.m[1])} g · C ${r1(r.m[2])} g · F ${r1(r.m[3])} g · fibre ${r1(r.m[4])} g a serve</small></button>
  ${o?`<div class="rbb"><div class="chips">${r.pl.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}</div>
  ${r.i.map(([h,l])=>`<h3>${esc(h)}</h3>${l.map(([n,a,b])=>`<div class="ing"><span>${md(n)}</span><span>${esc(a)}${b&&b!=='—'?`<small>${esc(b)}</small>`:''}</span></div>`).join('')}`).join('')}
  ${r.st.map(([h,l])=>`<h3>${h?esc(h)+': method':'Method'}</h3><ol class="mth">${l.map(s=>`<li>${md(s)}</li>`).join('')}</ol>`).join('')}
@@ -713,7 +714,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='30 Nov 2026 (5)';
+const APP_VERSION='30 Nov 2026 (6)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -900,6 +901,11 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
  if(t.dataset.ft){ui.ft=t.dataset.ft;if(ui.ft!=='day')ui.pt=ui.ft;saveUi();render();return}
  if(t.id==='addf'&&ftOf()!=='day'){e.stopImmediatePropagation();const k=ftOf(),f=findFood(ui.food)||BASE[0],amt=num(val('am'))??(f[8]===1?1:null);if(!amt){flash('Enter an amount first.');return}
   plan={...plan,[k]:[...plan[k],[ui.meal||'Breakfast',f[0],amt]]};savePlan();flash(`Added to your ${k==='train'?'training':'rest'}-day plan`);render()}},true);
+// ---- recipe lists: grouped by protein, then A–Z ----
+const PORD=['Chicken','Beef','Lamb','Pork','Fish','Prawns','My recipes','Breakfast & snacks','Other'];
+const pIdx=k=>{const i=PORD.indexOf(k);return i<0?PORD.length:i};
+const byProtein=(a,b,ka,kb,na,nb)=>pIdx(ka)-pIdx(kb)||na.localeCompare(nb,'en',{sensitivity:'base'});
+const grpHead=(g,n)=>`<h3 class="rbg">${esc(g)} <small>${n}</small></h3>`;
 // ---- views ----
 const tabs=[['today','Today'],['food','Food'],['training','Training'],['plan','Plan'],['body','Body']];
 const view=()=>{const v=location.hash.slice(1);return tabs.some(t=>t[0]===v)||v==='setup'||v==='feedback'?v:'today'};
