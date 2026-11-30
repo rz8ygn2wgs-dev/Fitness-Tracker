@@ -714,7 +714,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='30 Nov 2026 (6)';
+const APP_VERSION='30 Nov 2026 (7)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -837,19 +837,20 @@ const isMine=p=>!!p&&programs.some(q=>q.name===p.name);
 function targetSets(pn,pe){const p=findProg(pn);return isMine(p)&&p.rolled?pe.sets:overload(pn,pe).sets}
 function targetInfo(pn,pe){const p=findProg(pn);if(isMine(p)&&p.rolled&&pe.kind)return{sets:pe.sets,kind:pe.kind,msg:pe.why,from:pe.from};const o=overload(pn,pe);return o}
 function poLine(pn,pe){if(!poOn())return '';const o=targetInfo(pn,pe),[lab,c]=PO_BADGE[o.kind]||PO_BADGE.start,p=findProg(pn),done=isMine(p)&&p.rolled===sel&&sel===today;
- return `<span class="po"><b style="background:${c}">${lab}</b>${done?'Next time':'Target'}: ${esc(setsTxt(o.sets))}</span><span class="po-why">${esc(o.msg)}${o.from?` Last: ${esc(o.from)}.`:''} Jumps ${fmtKg(stepFor(pe))} kg.</span>`}
+ const tx=pe.wt&&o.sets.every(z=>!z.kg)?`${o.sets.map(z=>z.reps).join(', ')} reps, at a weight you choose`:setsTxt(o.sets);
+ return `<span class="po"><b style="background:${c}">${lab}</b>${done?'Next time':'Target'}: ${esc(tx)}</span><span class="po-why">${esc(o.msg)}${o.from?` Last: ${esc(o.from)}.`:''} Jumps ${fmtKg(stepFor(pe))} kg.</span>`}
 // ---- one-tap logging: the next set as one big button ----
 function oneTap(prog,pn,x){if(!prog||!poOn())return '';const cnt=n=>x.sets.filter(z=>z.ex===n).length;
  const left=prog.ex.filter(pe=>cnt(pe.name)<pe.sets.length);
  if(!left.length)return x.sets.length?`<div class="card ot"><p class="lab">${esc(pn)}</p><p class="ttl">Session done</p><p class="note" style="margin:0">Every exercise has its sets. Next time's targets are set on the program below.</p></div>`:'';
- const pe=left.find(e=>e.name===ui.ex)||left[0],i=cnt(pe.name),ts=targetSets(pn,pe),t=ts[Math.min(i,ts.length-1)]||{kg:null,reps:rangeOf(pe)[0]};
+ const pe=left.find(e=>e.name===ui.ex)||left[0],i=cnt(pe.name),ts=targetSets(pn,pe),t=sameKg(x,pe,ts[Math.min(i,ts.length-1)]||{kg:null,reps:rangeOf(pe)[0]});
  return `<div class="card ot"><p class="lab">Next set · ${esc(pn)}</p><p class="ttl">${esc(pe.name)} <small class="note">set ${i+1} of ${pe.sets.length}</small></p>
- <p class="big">${t.kg?fmtKg(t.kg)+' kg':'Bodyweight'} × ${t.reps}</p>
+ <p class="big">${t.kg?fmtKg(t.kg)+' kg':pe.wt?'Choose a weight':'Bodyweight'} × ${t.reps}</p>
  <div class="f"><label>Reps in reserve (optional)</label><div class="seg">${[0,1,2,3,4].map(v=>`<button class="chip" data-rir="${v}" aria-pressed="${ui.rir===v}">${v}</button>`).join('')}</div></div>
- <div class="row" style="margin-top:10px"><button class="btn" data-otdone="${esc(pe.name)}">Done</button><button class="btn q" data-otedit="${esc(pe.name)}">Did something different</button></div></div>`}
+ <div class="row" style="margin-top:10px">${!t.kg&&pe.wt?`<button class="btn" data-otedit="${esc(pe.name)}">Enter the weight</button>`:`<button class="btn" data-otdone="${esc(pe.name)}">Done</button><button class="btn q" data-otedit="${esc(pe.name)}">Did something different</button>`}</div></div>`}
 app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.otdone||d.otedit){const x=day(sel),pn=x.session||ui.sess,prog=findProg(pn),pe=prog?.ex.find(z=>z.name===(d.otdone||d.otedit));if(!pe)return;
-  const i=x.sets.filter(z=>z.ex===pe.name).length,ts=targetSets(pn,pe),tg=ts[Math.min(i,ts.length-1)]||{kg:null,reps:rangeOf(pe)[0]};
+  const i=x.sets.filter(z=>z.ex===pe.name).length,ts=targetSets(pn,pe),tg=sameKg(x,pe,ts[Math.min(i,ts.length-1)]||{kg:null,reps:rangeOf(pe)[0]});
   if(d.otedit){ui.ex=pe.name;ui.kg=tg.kg?String(tg.kg):'';ui.reps=String(tg.reps);saveUi();render();setTimeout(()=>document.getElementById('kg')?.scrollIntoView({block:'center'}),30);return}
   const s={ex:pe.name,kg:tg.kg||0,reps:tg.reps,rir:ui.rir??null,set:i+1};ui.ex=pe.name;ui.rir=null;saveUi();
   mut(y=>{y.session=y.session||pn;y.sets.push(s)});flash(`${pe.name}: set ${i+1} logged`);rollPrograms();render();return}});
@@ -906,6 +907,9 @@ const PORD=['Chicken','Beef','Lamb','Pork','Fish','Prawns','My recipes','Breakfa
 const pIdx=k=>{const i=PORD.indexOf(k);return i<0?PORD.length:i};
 const byProtein=(a,b,ka,kb,na,nb)=>pIdx(ka)-pIdx(kb)||na.localeCompare(nb,'en',{sensitivity:'base'});
 const grpHead=(g,n)=>`<h3 class="rbg">${esc(g)} <small>${n}</small></h3>`;
+
+// no target weight yet: carry on with the weight used for this exercise's last set today
+function sameKg(x,pe,t){if(t.kg||!pe.wt)return t;const done=x.sets.filter(z=>z.ex===pe.name&&z.kg);return done.length?{...t,kg:done[done.length-1].kg}:t}
 // ---- views ----
 const tabs=[['today','Today'],['food','Food'],['training','Training'],['plan','Plan'],['body','Body']];
 const view=()=>{const v=location.hash.slice(1);return tabs.some(t=>t[0]===v)||v==='setup'||v==='feedback'?v:'today'};
