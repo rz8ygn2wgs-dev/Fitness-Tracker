@@ -75,6 +75,13 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .mrow:last-of-type{border:0}.mrow>input{width:24px;height:24px;margin:10px 0 0}
 .mh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0 2px;font-weight:600}.mh .v{font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
 .ais{display:grid;gap:2px;margin:2px 0 6px}.ai{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;min-height:40px;cursor:pointer}.ai input{width:20px;height:20px;margin:0}.ai small{display:block;color:var(--mute);font-size:12.5px}
+.tvs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 12px}.rchd{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.rchd>span{font-size:13px;font-weight:700;color:var(--mute)}.rchd .seg{display:flex;gap:6px}
+.rcv{border-left:5px solid var(--line)}.rcv>div{display:flex;align-items:center;gap:8px;margin-bottom:6px}.rcv small{color:var(--mute)}.rcv b{font-size:16px;line-height:1.35;font-weight:700}.rctag{padding:3px 10px;border-radius:999px;color:#fff;font-size:12.5px;font-weight:800}
+.rcdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.rcg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.rct{display:flex;flex-direction:column;gap:3px;text-align:left;padding:12px;border-radius:16px;background:var(--card);border:2px solid var(--card);box-shadow:0 1px 3px rgba(20,32,43,.08);font:inherit;color:inherit;cursor:pointer}.rct[aria-pressed=true]{border-color:var(--train)}.rct .rcl{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.rct b{font-size:22px;line-height:1.1}.rct small{font-size:12px;color:var(--mute)}.rct svg{width:100%;height:28px}
+.rcdh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.rcdh small{color:var(--mute);font-size:12px}.rcr{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rcin{display:flex;flex-direction:column;gap:5px;margin-top:12px}.rcin>div{display:flex;justify-content:space-between;font-size:14px}.rcin small{font-size:12px;color:var(--mute)}.rcbar{position:relative;height:10px;border-radius:99px;background:var(--soft)}.rcbar span{position:absolute;top:0;bottom:0;background:light-dark(#D3F0DA,#1f3a26);border-radius:99px}.rcbar i{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+.rcn{background:light-dark(#FFF8E6,#2e2714);border:1px solid light-dark(#F2D58A,#5a4a1f)}.rcn>b{color:light-dark(#8A5A00,#f2c96b)}.rcn p{margin:6px 0 10px}.rct .rcl,.rct small,.rct b{border:0!important;background:none!important;padding:0!important;box-shadow:none!important;min-height:0!important;height:auto!important}.rchd .chip{white-space:nowrap;padding:4px 10px;height:34px}.tvs .chip[aria-pressed=true]{background:var(--train);border-color:var(--train);color:#fff}
 .psb{background:var(--soft);border-radius:12px;padding:4px 12px 10px;margin:10px 0}.psb h3{margin:8px 0 2px}.psb h3 small{font-weight:500;color:var(--mute)}.psl{margin:8px 0 2px;font-size:12.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .rbg{margin:18px 2px 4px;color:var(--planT);font-size:17px}.rbg small{color:var(--mute);font-weight:500;font-size:13px}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}input,select,textarea{font-size:max(16px,1em)}
@@ -715,7 +722,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='2 Dec 2026 (1)';
+const APP_VERSION='2 Dec 2026 (2)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -953,6 +960,65 @@ function perServeBox(r){const p=perServe(r);
  ${p.veg.length?`<p class="psl">Vegetables, weighed raw</p>${p.veg.map(x=>row(x.name,x.g+' g',psOz(x.g))).join('')}`:''}
  ${p.prot.some(x=>!x.same)?`<p class="note" style="margin:6px 0 0">Cooked weights are estimates from typical cooking losses. For exact portions, weigh the whole cooked batch of meat and divide by ${p.n}.</p>`:''}</div>`}
 
+// ---- Progress (body recomposition) view on Training (2 Dec) ----
+// Targets: protein 1.8-2.7 g/kg with a moderate deficit up to about 500 kcal (Phillips & Van Loon 2011).
+// Weight steady or falling slowly while waist falls and strength rises = recomposition.
+const RC={G:'var(--green)',A:'var(--amber)',R:'var(--red)',N:'var(--line)'};
+function rcWkAvg(end,f){const v=[];for(let i=0;i<7;i++){const x=DAYS[add(end,-i)];if(x){const y=f(x);if(y!=null)v.push(y)}}return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function rcSpark(a){a=a.filter(v=>v!=null);if(a.length<2)return '';const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1;return a.map((v,i)=>`${Math.round(i/(a.length-1)*116+2)},${Math.round(25-(v-mn)/r*22)}`).join(' ')}
+function rcData(N){const start=add(today,-7*N),inW=k=>k>start&&k<=today,f1=n=>(n>0?'+':n<0?'−':'')+Math.abs(r1(n));
+ // weight: 7-day averages at each week end
+ const wSer=[...Array(N+1)].map((_,i)=>rcWkAvg(add(start,7*i),x=>x.weight??null)),wA=wSer.find(v=>v!=null),wB=[...wSer].reverse().find(v=>v!=null);
+ const wN=wSer.filter(v=>v!=null).length,rate=wN>=2?(wB-wA)/N:null;
+ // waist readings
+ const zk=Object.keys(DAYS).filter(k=>inW(k)&&DAYS[k].meas?.waist).sort(),zs=zk.map(k=>+DAYS[k].meas.waist),dz=zs.length>=2?zs[zs.length-1]-zs[0]:null;
+ // strength: best e1RM per exercise, first 2 weeks of window vs last 2 weeks
+ const best=(a,b)=>{const o={};Object.keys(DAYS).filter(k=>k>a&&k<=b).forEach(k=>(DAYS[k].sets||[]).forEach(z=>{const e=e1rm(z);if(e>(o[z.ex]||0))o[z.ex]=e}));return o};
+ const B0=best(start,add(start,14)),B1=best(add(today,-14),today),lifts=Object.keys(B1).filter(x=>B0[x]).map(x=>({ex:x,pc:(B1[x]/B0[x]-1)*100})).sort((a,b)=>b.pc-a.pc);
+ const sAvg=lifts.length?lifts.reduce((a,b)=>a+b.pc,0)/lifts.length:null;
+ const sSer=lifts.length?[...Array(N)].map((_,i)=>{const W=best(add(start,7*i),add(start,7*i+7)),v=lifts.filter(l=>W[l.ex]).map(l=>(W[l.ex]/B0[l.ex]-1)*100);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}):[];
+ // fat / lean from body fat readings with a weight that day
+ const bk=Object.keys(DAYS).filter(k=>inW(k)&&DAYS[k].bf!=null&&DAYS[k].weight!=null).sort(),bm=bk.map(k=>{const x=DAYS[k],fm=x.weight*x.bf/100;return{k,fm,lm:x.weight-fm,bf:x.bf}});
+ const bfD=bm.length>=2?{fat:bm[bm.length-1].fm-bm[0].fm,lean:bm[bm.length-1].lm-bm[0].lm,now:bm[bm.length-1].bf}:null;
+ const T=[];
+ T.push(dz==null?{k:'waist',label:'Waist',val:'–',sub:'Measure twice to see a trend',col:RC.N,pts:'',rows:[],note:'Measure at the navel, relaxed, first thing in the morning, every week or fortnight.'}:
+  {k:'waist',label:'Waist',val:f1(dz)+' cm',sub:`${zs[zs.length-1]} cm now`,col:dz<0?RC.G:dz===0?RC.A:RC.R,pts:rcSpark(zs),rows:zk.slice(-6).reverse().map(k=>[nice(k),DAYS[k].meas.waist+' cm','']),note:'Measure at the navel, relaxed, first thing in the morning, every week or fortnight.'});
+ T.push(sAvg==null?{k:'str',label:'Strength',val:'–',sub:'Needs the same lifts early and late in the window',col:RC.N,pts:'',rows:[],note:''}:
+  {k:'str',label:'Strength',val:f1(sAvg)+'%',sub:'estimated 1RM',col:sAvg>1?RC.G:sAvg>=-1?RC.A:RC.R,pts:rcSpark([0,...sSer]),rows:lifts.map(l=>[l.ex,f1(l.pc)+'%',l.pc>1?RC.G:l.pc>=-1?RC.A:RC.R]),note:'Best estimated 1RM in the last 2 weeks against the first 2 weeks of the window, for lifts you did in both.'});
+ T.push(rate==null?{k:'wt',label:'Weight',val:'–',sub:'Weigh in a few mornings a week',col:RC.N,pts:'',rows:[],note:''}:
+  {k:'wt',label:'Weight',val:f1(rate)+' kg/wk',sub:`7-day avg ${r1(wB)} kg`,col:rate<=0.1&&rate>=-0.5?RC.G:rate>0.25||rate<-0.75?RC.R:RC.A,pts:rcSpark(wSer),rows:wSer.map((v,i)=>[i===N?'This week':`Week ending ${nice(add(start,7*i))}`,v!=null?r1(v)+' kg':'–','']).reverse().slice(0,6),note:'Aim: steady, or down by up to 0.5 kg a week. Weekly averages smooth out water swings.'});
+ if(bfD)T.push({k:'bf',label:'Fat / lean',val:f1(bfD.fat)+' / '+f1(bfD.lean),sub:'kg, from body fat %',col:bfD.fat<0&&bfD.lean>=-0.3?RC.G:bfD.fat<0||bfD.lean>0?RC.A:RC.R,pts:rcSpark(bm.map(b=>b.fm)),rows:[['Fat mass',f1(bfD.fat)+' kg',bfD.fat<0?RC.G:RC.R],['Lean mass',f1(bfD.lean)+' kg',bfD.lean>=-0.3?RC.G:RC.A],['Body fat now',r1(bfD.now)+'%','']],note:'Scales and callipers are rough. Read the trend over weeks, not one reading.'});
+ return{T,dz,sAvg,rate,start,zk,f1}}
+function vRecomp(){const N=[4,8,12].includes(ui.rw)?ui.rw:8,D=rcData(N),{T,f1}=D,bwNow=rcWkAvg(today,x=>x.weight??null)||+S.weight0||0;
+ // inputs: last 14 days of food, sessions over the window
+ const fd=[...Array(14)].map((_,i)=>add(today,-i-1)).filter(d=>DAYS[d]&&day(d).food.length);
+ const P=fd.length?fd.reduce((a,d)=>a+totals(d).P,0)/fd.length:null,gkg=P&&bwNow?P/bwNow:null,def=fd.length?fd.reduce((a,d)=>a+(burn(d)-totals(d).kcal),0)/fd.length:null;
+ let ss=0;for(let i=0;i<7*N;i++)if(sess(add(today,-i)).n)ss++;const spw=ss/N,goal=+S.weekGoal||5;
+ const cP=gkg==null?RC.N:gkg>=1.8&&gkg<=2.7?RC.G:gkg>=1.6?RC.A:RC.R,cE=def==null?RC.N:def>=0&&def<=500?RC.G:def>=-250&&def<=750?RC.A:RC.R,cT=spw>=goal-0.25?RC.G:spw>=goal-1.5?RC.A:RC.R;
+ const band=(v,lo,hi,mn,mx)=>`<div class="rcbar"><span style="left:${(lo-mn)/(mx-mn)*100}%;width:${(hi-lo)/(mx-mn)*100}%"></span>${v==null?'':`<i style="left:${(Math.min(Math.max(v,mn),mx)-mn)/(mx-mn)*100}%"></i>`}</div>`;
+ const inp=(lab,val,col,note,bar)=>`<div class="rcin"><div><span><i class="rcdot" style="background:${col}"></i>${lab}</span><b>${val}</b></div>${bar}<small>${note}</small></div>`;
+ // verdict
+ const cols=T.map(t=>t.col).filter(c=>c!==RC.N),reds=cols.filter(c=>c===RC.R).length,ambers=cols.filter(c=>c===RC.A).length;
+ const tag=cols.length<2?'Not enough data':reds?'Off track':ambers?'Mostly on track':'On track',vc=cols.length<2?RC.N:reds?RC.R:ambers?RC.A:RC.G;
+ const bits=[D.dz!=null?`waist ${f1(D.dz)} cm`:'',D.sAvg!=null?`strength ${f1(D.sAvg)}%`:'',D.rate!=null?`weight ${f1(D.rate)} kg a week`:''].filter(Boolean);
+ const said=bits.length?bits.join(', ').replace(/^./,c=>c.toUpperCase()):'';
+ const vtext=cols.length<2?'Weigh in a few mornings a week, measure your waist every week or two, and keep logging sets. The picture fills in from there.':reds?`${said}. ${T.find(t=>t.col===RC.R).label} is going the wrong way.`:ambers?`${said}. Close, but ${T.filter(t=>t.col===RC.A).map(t=>t.label.toLowerCase()).join(' and ')} could be better.`:`${said}. That's recomposition.`;
+ // next step: weakest signal
+ const lastZ=Object.keys(DAYS).filter(k=>k<=today&&DAYS[k].meas?.waist).sort().pop(),zDue=!lastZ||lastZ<=add(today,-7);
+ const sT=T.find(t=>t.k==='str'),zT=T.find(t=>t.k==='waist');
+ const next=cols.length<2?'Log your weight and waist today to start the picture.':sT.col===RC.R||sT.col===RC.A?'Strength has stalled. Aim for one more rep on each top set this week before adding weight.':cP===RC.R||cP===RC.A?`Protein is ${gkg?r1(gkg):'–'} g per kg. Add a protein snack to get to at least 1.8.`:zT.col===RC.R?'Waist is going up. Check your energy balance and portion sizes first.':cE===RC.R?'Energy balance is off target. Bring the daily average back to between maintenance and 500 kcal under.':cT!==RC.G?`You're averaging ${r1(spw)} sessions a week against a goal of ${goal}. Book in the missed ones.`:'Keep it going.';
+ const due=zDue?' Your waist check is due today.':` Next waist check around ${nice(add(lastZ,14))}.`;
+ const op=T.find(t=>t.k===ui.rt);
+ return `<div class="rchd"><span>Compare over</span><div class="seg" role="group" aria-label="Time window">${[4,8,12].map(n=>`<button class="chip" data-rw="${n}" aria-pressed="${N===n}">${n} wk</button>`).join('')}</div></div>
+ <div class="card rcv" style="border-left-color:${vc}"><div><span class="rctag" style="background:${vc}">${tag}</span><small>since ${nice(D.start)}</small></div><b>${vtext}</b></div>
+ <div class="rcg">${T.map(t=>`<button class="rct" data-rt="${t.k}" aria-pressed="${ui.rt===t.k}" aria-label="${t.label} details"><span class="rcl"><i class="rcdot" style="background:${t.col}"></i>${t.label}</span><b>${t.val}</b><small>${t.sub}</small>${t.pts?`<svg viewBox="0 0 120 28" aria-hidden="true"><polyline points="${t.pts}" fill="none" stroke="${t.col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`:''}</button>`).join('')}</div>
+ ${op&&op.rows.length?`<div class="card rcd"><div class="rcdh"><b>${op.label}</b><button class="chip" data-rt="${op.k}" aria-label="Close">×</button></div>${op.rows.map(r=>`<div class="rcr"><span>${esc(r[0])}</span><b${r[2]?` style="color:${r[2]}"`:''}>${r[1]}</b></div>`).join('')}${op.note?`<p class="note">${op.note}</p>`:''}</div>`:''}
+ <div class="card"><div class="rcdh"><b style="color:var(--train)">What drives it</b><small>food: last 14 days</small></div>
+ ${inp('Protein',gkg==null?'–':`${r1(gkg)} g/kg · ${Math.round(P)} g`,cP,'Aim 1.8–2.7 g per kg body weight.',band(gkg,1.8,2.7,1,3.2))}
+ ${inp('Energy balance',def==null?'–':`${Math.abs(Math.round(def)).toLocaleString()} kcal ${def>=0?'under':'over'}`,cE,'Daily average, estimated. Aim: maintenance to 500 under.',band(def,0,500,-500,1000))}
+ ${inp('Strength sessions',`${r1(spw)} a week`,cT,`Your goal is ${goal}. Every muscle group at least twice a week.`,band(spw,goal-0.25,goal+0.5,0,7))}</div>
+ <div class="card rcn"><b>Next step</b><p>${next}${due}</p><div class="row"><button class="btn" data-rlog="waist">Log waist</button><button class="btn q" data-rlog="weight">Log weight</button></div></div>
+ <p class="note">Recomp means losing fat while building muscle, so the scale can sit still while things go well. Judge waist and strength together over 4–12 weeks. Green is on target, amber is close, red is off.</p>`}
 // ---- views ----
 const tabs=[['today','Today'],['food','Food'],['training','Training'],['plan','Plan'],['body','Body']];
 const view=()=>{const v=location.hash.slice(1);return tabs.some(t=>t[0]===v)||v==='setup'||v==='feedback'?v:'today'};
@@ -1016,7 +1082,12 @@ function vWeek(){const w0=mon(sel),wd=[...Array(7)].map((_,i)=>add(w0,i));const 
  <p class="note">Burn figures are estimates from your latest weight (${r1(bw(sel))} kg): ACSM walking and running equations where there's a speed, MET values otherwise.</p>
  <h2>Week's food and deficit</h2>${food}
  <h2>Day by day</h2><div class="card">${wd.map(d=>{const x=day(d),t=totals(d),a=sess(d),cc=x.cardio.length,fut=d>today;return `<div class="it" style="grid-template-columns:4.6em minmax(0,1fr) auto"><span><b>${nice(d).split(' ')[0]}</b><small>${nice(d).split(' ').slice(1).join(' ')}</small></span><span>${x.food.length?`${Math.round(t.kcal).toLocaleString()} kcal · P ${Math.round(t.P)} · C ${Math.round(t.C)} · F ${Math.round(t.F)}`:`<span class="note" style="margin:0">${fut?'':'No food logged'}</span>`}<small>${[a.n?`${esc(x.session||'Strength')}: ${a.n} sets`:'',cc?`${cc} cardio`:''].filter(Boolean).join(' · ')||(fut?'':'No training logged')}</small></span><span class="v">${x.weight?x.weight+' kg':''}</span></div>`}).join('')}</div>`}
-function vTraining(){return vLift()}
+function vTraining(){const tv=ui.tv==='recomp'?'recomp':'lift';return `<div class="seg tvs" role="group" aria-label="Training view"><button class="chip" data-tv="lift" aria-pressed="${tv==='lift'}">Session</button><button class="chip" data-tv="recomp" aria-pressed="${tv==='recomp'}">Progress</button></div>`+(tv==='recomp'?vRecomp():vLift())}
+app.addEventListener('click',e=>{const t=e.target.closest('[data-tv],[data-rw],[data-rt],[data-rlog]');if(!t)return;const d=t.dataset;
+ if(d.tv){ui.tv=d.tv;saveUi();render();window.scrollTo(0,0);return}
+ if(d.rw){ui.rw=+d.rw;ui.rt=null;saveUi();render();return}
+ if(d.rt){ui.rt=ui.rt===d.rt?null:d.rt;saveUi();render();return}
+ if(d.rlog){sel=today;location.hash='body';setTimeout(()=>{const el=document.getElementById(d.rlog==='waist'?'m_waist':'bw');if(el){el.scrollIntoView({block:'center'});el.focus()}},150)}});
 function vLift(){rollPrograms();const _pb=bests(sel),_pr=new Set();day(sel).sets.forEach((z,i)=>{const r=_pb[z.ex];if(!r)return;const e=e1rm(z);if(z.kg?e>r.e1+1e-9:z.reps>r.reps){_pr.add(i);if(z.kg)r.e1=e;else r.reps=z.reps}});
  const x=day(sel),s=sess(sel),cr=x.cardio.map(e=>cardio(e,sel)),by={};x.sets.forEach((e,i)=>(by[e.ex]=by[e.ex]||[]).push([e,i]));
  const last=ex=>{const ks=Object.keys(DAYS).filter(k=>k<sel&&DAYS[k].sets?.some(e=>e.ex===ex)).sort();if(!ks.length)return '';const k=ks[ks.length-1],ss=DAYS[k].sets.filter(e=>e.ex===ex);const top=ss.reduce((a,b)=>e1rm(b)>e1rm(a)?b:a);return `Last time (${nice(k)}): ${ss.length} sets, top ${top.kg?top.kg+' kg':'bodyweight'} × ${top.reps}.`};
