@@ -722,7 +722,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='2 Dec 2026 (2)';
+const APP_VERSION='2 Dec 2026 (3)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -762,7 +762,22 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
 app.addEventListener('change',e=>{const t=e.target;if(t.id==='xf'){ui.xf=t.value;saveUi();render()}else if(t.id==='xm'){ui.xm=t.value;saveUi()}});
 app.addEventListener('toggle',e=>{if(e.target.dataset?.xopen){ui.xopen=e.target.open;saveUi()}},true);
 // works offline once opened on the live site
-if(isLive&&'serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+// ---- updates: always check for a newer version when the app opens or comes back to the screen ----
+// Only the app's own page is fetched. Logged data stays in this browser and is never touched by an update.
+let swReg=null,newVer=null,updMsg='';
+if(isLive&&'serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{}))}
+async function latestVersion(){try{const r=await fetch('./index.html?vc='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const m=(await r.text()).match(/const APP_VERSION='(\d[^']*)'/);return m?m[1]:null}catch(e){return null}}
+async function applyUpdate(){try{if(swReg)await swReg.update()}catch(e){}try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.replace(location.pathname+'?u='+Date.now()+location.hash)}
+async function checkUpdate(auto){if(!isLive)return;const v=await latestVersion();if(!v||v===APP_VERSION){newVer=null;return false}
+ newVer=v;let tried=null;try{tried=sessionStorage.getItem('lg-upd')}catch(e){}
+ if(auto&&tried!==v){try{sessionStorage.setItem('lg-upd',v)}catch(e){}applyUpdate();return true}
+ render();return true}
+function updBanner(){return newVer?`<div class="banner"><b>Update ready.</b> Version ${esc(newVer)} is out. Your logs stay as they are. <button class="chip" data-updnow="1" style="margin-left:4px">Update now</button></div>`:''}
+if(isLive){window.addEventListener('load',()=>setTimeout(()=>checkUpdate(true),400));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
+ if(/[?&]u=\d/.test(location.search))history.replaceState(null,'',location.pathname+location.hash)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-updnow],#updchk');if(!t)return;
+ if(t.dataset.updnow){applyUpdate();return}
+ updMsg='Checking…';render();checkUpdate(false).then(f=>{updMsg=f===false?`You're on the latest version (${APP_VERSION}).`:f?'':'Could not check. Are you online?';render()})});
 // ---- my links: a person's own shortcuts (their meal planner, recipe site), kept on this device only ----
 const okUrl=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||'').trim());
 function linksRow(){const L=(S.links||[]).filter(l=>okUrl(l.u));
@@ -1030,7 +1045,7 @@ function hero(v){const fr=firstRun(),sp=fr||v==='setup'||v==='feedback'||v==='pl
  <p class="sub">${nice(sel)} · ${isTrain(sel)?'Training day':'Rest day'} <button data-dt="1">Change</button>${sel!==today?'<button data-go="0">Back to today</button>':''}</p>`}
  </div></div>${fr?'':`<div class="tabbar"><nav class="tabs">${tabs.map(([k,l])=>`<a href="#${k}" data-t="${k}" ${k===v?'aria-current="page"':''}>${l}</a>`).join('')}</nav></div>`}`}
 function gauge(lab,v,max,mark,unit,c,txt){max=max||1;const p=Math.min(100,v/max*100);return `<div class="g"><span>${lab}</span><span class="tr"><i style="width:${p}%;--c:${c}"></i>${mark?`<s style="left:${Math.min(99,mark/max*100)}%"></s>`:''}</span><b>${txt??Math.round(v)} <small>${unit}</small></b></div>`}
-function status(){return testBanner()+bkBanner()+status0()}
+function status(){return updBanner()+testBanner()+bkBanner()+status0()}
 function status0(){const v=view();if(state==='nodb')return `<div class="banner">This browser won't let the tracker save anything (private browsing can do this). Anything you enter is lost when you close the page. Open it in a normal browser window.</div>`;
  if(warn)return `<div class="banner">${esc(warn)}</div>`;
  if(migrated&&(v==='today'||v==='setup'))return `<div class="banner">Your tracker data has moved off your Claude account and onto this device, so nothing you log is stored online any more. Use it on another device too? <a href="#setup">Copy a backup</a> here and restore it there.</div>`;
@@ -1247,7 +1262,7 @@ function vSetup(){if(!sd){sd=clone(S);if(!sd.tgt)sd.tgt=suggest(sd);if(!sd.drink
  ${(sd.drinks||[]).length<4?'<button class="chip" id="sdadd" style="margin-top:10px">Add a drink</button>':''}</div>
  ${backupCard(fr)}
  ${fr?'':wipeCard()}
- <p class="note" style="text-align:center;margin-top:18px">The Long Game · version ${APP_VERSION}</p>
+ <p class="note" style="text-align:center;margin-top:18px">The Long Game · version ${APP_VERSION}${isLive?` · <button class="chip" id="updchk" style="height:32px;font-size:13px">Check for updates</button>`:''}</p>${updMsg?`<p class="note" style="text-align:center">${esc(updMsg)}</p>`:''}
  <div class="row" style="margin-top:16px"><button class="btn" id="sdsave">${fr?'Start tracking':'Save settings'}</button>${fr?'':'<button class="btn q" id="sdcancel">Cancel</button>'}</div>`}
 function backupCard(fr){if(fr)return `<details class="card" style="margin-top:16px"><summary>Already using the tracker on another device? Restore a backup</summary><div class="f"><label for="bkin">Paste a backup here</label><textarea id="bkin" placeholder="Paste the whole backup text"></textarea></div><div class="row" style="margin-top:8px"><button class="btn q" id="bkrest">Restore</button><label class="btn q" for="bkfile">Or choose a backup file</label><input id="bkfile" type="file" accept=".json,.txt,application/json,text/plain" style="display:none"></div></details>`;
  return `<h2 id="backup">Backup and restore</h2><div class="card"><p class="note" style="margin-top:0">${state==='local'?'Your data lives only in this browser, on this device. Copy a backup and keep it somewhere safe (Notes, an email to yourself). It also moves your data to another device: paste it in there and tap Restore.':'A copy of everything you\'ve logged, to keep somewhere safe or move to another device.'}</p>
