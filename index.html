@@ -74,7 +74,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .mrow{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;border-bottom:1px solid var(--line);padding:4px 0}
 .mrow:last-of-type{border:0}.mrow>input{width:24px;height:24px;margin:10px 0 0}
 .mh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0 2px;font-weight:600}.mh .v{font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
-.ais{display:grid;gap:2px;margin:2px 0 6px}.ai{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;min-height:40px;cursor:pointer}.ai input{width:20px;height:20px;margin:0}.ai small{display:block;color:var(--mute);font-size:12.5px}
+.ais{display:grid;gap:2px;margin:2px 0 6px}.ai{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;min-height:40px;cursor:pointer}.ai input{width:20px;height:20px;margin:0}.ai small{display:block;color:var(--mute);font-size:12.5px} .safety ul{margin:4px 0 8px;padding-left:20px}.safety li{margin:4px 0;line-height:1.45}.safety p{line-height:1.5}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .eseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0 12px}
 .sesst .sthd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.sesst label{font-weight:700;font-size:14px}
@@ -742,7 +742,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='2 Dec 2026 (5)';
+const APP_VERSION='2 Dec 2026 (6)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1150,7 +1150,7 @@ function builderCard(){const q=ui.pbs,B=buildProgram(q);
  return `<h2>Build me a program</h2><div class="card">${Q.map(([l,k,o])=>`<div class="f" style="margin-bottom:10px"><label>${l}</label><div class="chips">${o.map(([v,t])=>`<button class="chip" data-pbq="${k}:${v}" aria-pressed="${q[k]===v}">${t}</button>`).join('')}</div></div>`).join('')}</div>
  <div class="card"><p class="lab">Your program</p><p class="ttl" style="margin:0">${esc(B.title)}</p><p class="note">${esc(B.summary)}</p>
  ${B.days.map((dd,di)=>`<div class="pbday"><b>${esc(dd.name)}</b><div class="chips">${dd.ex.map((e,i)=>`<button class="chip" data-pbsw="${di}|${i}" aria-label="Swap ${esc(e.n)}">${esc(e.n)} · ${e.sets}×${e.range[0]}–${e.range[1]} <span aria-hidden="true">⇄</span></button>`).join('')}</div></div>`).join('')}
- <p class="note">Tap any exercise to swap it for another that works the same muscles.</p><p class="note" style="line-height:1.55">${B.why}</p>
+ <p class="note">Tap any exercise to swap it for another that works the same muscles.</p><p class="note"><b>Check with your doctor before starting a new program</b>, and work within your limits. <a href="#safety">Health and safety</a></p><p class="note" style="line-height:1.55">${B.why}</p>
  <div class="row"><button class="btn" id="pbsave">Save program</button><button class="btn q" data-pbclose="1">Cancel</button></div></div>`}
 // ---- Eat: Food and Plan together ----
 const ESEGS=[['day','Today'],['week','Week'],['rec','Recipes'],['shop','Shop']];
@@ -1178,24 +1178,42 @@ function freeCard(){const ex=ui.fex||'';return `<div class="card"><div class="ro
 app.addEventListener('change',e=>{if(e.target.id==='fex'){ui.fex=e.target.value;saveUi()}});
 app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.id!=='addsetf')return;const ex=val('fex')||ui.fex,kg=num(val('fkg'))??0,reps=num(val('frp'));if(!ex){flash('Pick an exercise first.');return}if(reps==null){flash('Enter the reps first.');return}
  ui.fex=ex;const x=day(sel),s={ex,kg,reps,rir:null,set:x.sets.filter(z=>z.ex===ex).length+1};mut(y=>{y.session=y.session||ui.sess;y.sets.push(s)});flash(`${ex}: set ${s.set} logged.`)});
+// ---- health and safety note (2 Dec) ----
+const SAFETY=()=>`<h2>Health and safety</h2><div class="card safety">
+<p><b>The Long Game is a personal tracking tool.</b> It isn't medical, dietary or exercise advice, and it doesn't replace your doctor, an accredited exercise physiologist or an accredited practising dietitian.</p>
+<p class="lab">Before you start</p>
+<ul><li>Check with your doctor before starting a new training program or changing how you eat, especially if you have a health condition or injury, are pregnant, take regular medication, or haven't exercised for a while.</li>
+<li>If you're under 18, use it only with a parent or guardian's help.</li></ul>
+<p class="lab">While you train</p>
+<ul><li>Work within your limits. Warm up, use good technique and build up gradually.</li>
+<li>Progressive overload targets, swaps and the program builder are suggestions, not instructions. Adjust or skip anything that doesn't feel right for you.</li>
+<li>Stop straight away and get medical help if you have chest pain or tightness, dizziness or faintness, unusual shortness of breath, or pain that's sharp or doesn't settle. In an emergency, call 000.</li></ul>
+<p class="lab">Food and nutrition</p>
+<ul><li>Energy and macro targets are general estimates and may not suit you. Nutrition figures come from the Australian Food Composition Database (AFCD), Open Food Facts and product labels, and can be wrong.</li>
+<li>Always check the label for allergens and intolerances. Don't rely on the app for them.</li></ul>
+<p class="note" style="margin:10px 0 0">You use the app and its suggestions at your own risk. To the extent the law allows, the people who make and share the app aren't responsible for any injury, illness, loss or damage from using it.</p>
+${S.safeOk?`<p class="note" style="margin:8px 0 0">You read this on ${esc(nice(S.safeOk))}.</p>`:`<div class="row" style="margin-top:10px"><button class="btn" data-safeok="1">I've read this and understand</button></div>`}</div>`;
+function vSafety(){return SAFETY()}
+function safetyBanner(){return S.safeOk||view()==='safety'?'':`<div class="banner"><b>Before you start:</b> please read the health and safety note. It covers checking with your doctor and training within your limits. <a href="#safety">Read it</a></div>`}
+app.addEventListener('click',e=>{const t=e.target.closest('[data-safeok]');if(!t)return;S={...S,safeOk:today};saveDoc('settings',S);location.hash=firstRun()?'':'today';render()});
 // ---- views ----
 const tabs=[['today','Today'],['eat','Eat'],['training','Training'],['body','Body']];
-const view=()=>{let v=location.hash.slice(1);if(v==='food'||v==='plan'){ui.es=v==='food'?'day':ui.pv==='recipes'?'rec':ui.pv==='shop'?'shop':'week';try{history.replaceState(null,'','#eat')}catch(e){}v='eat'}return tabs.some(t=>t[0]===v)||v==='setup'||v==='feedback'?v:'today'};
+const view=()=>{let v=location.hash.slice(1);if(v==='food'||v==='plan'){ui.es=v==='food'?'day':ui.pv==='recipes'?'rec':ui.pv==='shop'?'shop':'week';try{history.replaceState(null,'','#eat')}catch(e){}v='eat'}return tabs.some(t=>t[0]===v)||v==='setup'||v==='feedback'||v==='safety'?v:'today'};
 const firstRun=()=>(state==='ok'||state==='local')&&!S.setup;
-function hero(v){const fr=firstRun(),sp=fr||v==='setup'||v==='feedback'||(v==='eat'&&ui.es&&ui.es!=='day');
+function hero(v){const fr=firstRun(),sp=fr||v==='setup'||v==='feedback'||v==='safety'||(v==='eat'&&ui.es&&ui.es!=='day');
  return `<div class="hero"><div class="in"><div class="brand"><span>The Long Game Fitness Tracker${S.name&&S.setup?' · '+esc(S.name):''}</span>${fr?'':`<a class="hb" href="#setup">Settings</a>`}</div>
  ${sp?`<div class="top"><h1>${fr?'Welcome':v==='setup'?'Settings':v==='plan'?'Plan':'Feedback'}</h1></div><p class="sub">${fr?'Set up your tracker to get started':v==='setup'?'Your details, targets and quick drinks':v==='plan'?'Weekly meals, recipes and your shopping list':'Tell the app owner what works and what doesn\'t'}</p>`
  :`<div class="top"><button class="nav" data-go="-1" aria-label="Previous day">‹</button><h1>${sel===today?'Today':nice(sel)}</h1><button class="nav" data-go="1" aria-label="Next day">›</button></div>
  <p class="sub">${nice(sel)} · ${isTrain(sel)?'Training day':'Rest day'} <button data-dt="1">Change</button>${sel!==today?'<button data-go="0">Back to today</button>':''}</p>`}
  </div></div>${fr?'':`<div class="tabbar"><nav class="tabs">${tabs.map(([k,l])=>`<a href="#${k}" data-t="${k}" ${k===v?'aria-current="page"':''}>${l}</a>`).join('')}</nav></div>`}`}
 function gauge(lab,v,max,mark,unit,c,txt){max=max||1;const p=Math.min(100,v/max*100);return `<div class="g"><span>${lab}</span><span class="tr"><i style="width:${p}%;--c:${c}"></i>${mark?`<s style="left:${Math.min(99,mark/max*100)}%"></s>`:''}</span><b>${txt??Math.round(v)} <small>${unit}</small></b></div>`}
-function status(){return updBanner()+testBanner()+bkBanner()+status0()}
+function status(){return updBanner()+safetyBanner()+testBanner()+bkBanner()+status0()}
 function status0(){const v=view();if(state==='nodb')return `<div class="banner">This browser won't let the tracker save anything (private browsing can do this). Anything you enter is lost when you close the page. Open it in a normal browser window.</div>`;
  if(warn)return `<div class="banner">${esc(warn)}</div>`;
  if(migrated&&(v==='today'||v==='setup'))return `<div class="banner">Your tracker data has moved off your Claude account and onto this device, so nothing you log is stored online any more. Use it on another device too? <a href="#setup">Copy a backup</a> here and restore it there.</div>`;
  if(state==='local'&&S.setup&&v==='setup')return `<div class="banner">Everything you log is saved only on this device, in this browser. Nothing is sent to anyone, including the person who shared the app. Clearing your browser data can wipe it, so copy a backup now and then.</div>`;
  return ''}
-const foot=()=>`<p class="note foot">Testing this app? <a href="#feedback">Send feedback</a> · <a href="#setup">Settings</a></p>`;
+const foot=()=>`<p class="note foot">Testing this app? <a href="#feedback">Send feedback</a> · <a href="#setup">Settings</a> · <a href="#safety">Health and safety</a></p>`;
 function vToday(){const t=totals(sel),T=tgt(sel),x=day(sel),fl=fluids(sel),s=sess(sel),c=x.cardio.map(e=>cardio(e,sel)),M=mealState(),fib=S.sex==='f'?25:30;
  const fuel=`<h2 class="fuelh">Fuel</h2><div class="card">${fuelRings(t,T,fib)}
  ${x.food.length?'':'<p class="note" style="margin:0">Nothing logged yet. Tick your meal plan below or add food on the Food tab.</p>'}</div>`;
@@ -1427,7 +1445,7 @@ function vFeedback(){const AR=['General','Today','Food','Training','Body','Setti
  ${owner?`<h2>From your testers (${all.length})</h2><div class="card">${all.map(f=>`<div class="fbi">${esc(f.text)}<small>${esc(f.who)} · ${esc(f.area)} · ${new Date(f.at).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</small></div>`).join('')||'<p class="note" style="margin:0">Nothing yet.</p>'}</div>`:''}`}
 function render(){const v=view(),a=document.activeElement?.id;let body;
  if(state==='loading')body=`<div class="card" style="margin-top:16px"><p class="note" style="margin:0">Loading your tracker…</p></div>`;
- else if(firstRun()||v==='setup')body=vSetup();else if(v==='feedback')body=vFeedback();
+ else if(v==='safety')body=vSafety();else if(firstRun()||v==='setup')body=vSetup();else if(v==='feedback')body=vFeedback();
  else body=v==='eat'?vEat():v==='training'?vTraining():v==='week'?vWeek():v==='body'?vBody():vToday2();
  app.dataset.v=v;app.innerHTML=hero(v)+`<div class="wrap">${status()}${body}${firstRun()?'':foot()}</div>`+cardHtml()+(undo?`<div class="toast" role="status"><span>${esc(undo.msg)}</span>${undo.fn?'<button id="undo">Undo</button>':''}</div>`:'');
  if(v==='body'&&state!=='loading')chart();if(a&&a!=='addset'){const el=document.getElementById(a);if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')){el.focus();try{const n=el.value.length;el.setSelectionRange?.(n,n)}catch(e){}}}}
