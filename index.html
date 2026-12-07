@@ -2098,7 +2098,7 @@ function hkTrends(){if(!ownerOn||!hkN())return '';const ks=[];for(let i=7;i>=1;i
  <div class="card"><div class="mh" style="padding-top:0"><span>Sleep</span><span class="v">${sl!=null?hkHM(sl)+' a night':''}</span></div>${bars('sleep','var(--blue)',v=>r1(v/60)+'h',600)}</div>
  <div class="card"><div class="mh" style="padding-top:0"><span>Resting heart rate</span><span class="v">${rh!=null?Math.round(rh)+' bpm':''}</span></div>${bars('rhr','var(--cherry)',v=>v)}
  <div class="mh"><span>HRV</span><span class="v">${hv!=null?Math.round(hv)+' ms':''}</span></div>${bars('hrv','var(--sand)',v=>v)}
- <p class="note" style="margin-bottom:0">Resting heart rate 5 bpm or more above your usual, or HRV well below it, along with poor sleep, is a cue to train lighter that day.</p></div>`}
+ <p class="note" style="margin-bottom:0">HRV well below your usual for a few days, along with poor sleep or a resting heart rate that's higher than normal, can be a cue to train lighter. The evidence for this is modest and mostly from endurance training (Manresa-Rocamora 2021, <a href="https://doi.org/10.3390/ijerph181910299">doi</a>).</p></div>`}
 app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!ownerOn)return;
  if(t.id==='hkimp'){const go=txt=>{const P=hkParse(txt);if(P){hkPrev=P;hkMsg=''}else{hkPrev=null;hkMsg='That doesn\'t look like data from the Long Game Health Shortcut. Run the Shortcut again, then tap Import from Health. You can also paste it in the box below.'}render()};
   if(navigator.clipboard?.readText)navigator.clipboard.readText().then(go,()=>{hkMsg='This phone didn\'t allow reading the clipboard. Paste into the box below instead.';render()});else{hkMsg='Paste what the Shortcut copied into the box below.';render()}return}
