@@ -378,15 +378,16 @@ function applyDocs(m){const o={};for(const[id,v0]of Object.entries(m)){const v=c
  else if(id==='exercises')myEx=v.items||[]
  else if(id==='mplan')mp=v
  else if(id==='shopping')shop={...clone(SHOP0),...v}
- else if(id==='rbedits'){rbx=v||{};applyRbEdits()}}
+ else if(id==='rbedits'){rbx=v||{};applyRbEdits()}
+ else if(id==='health')hk={days:{},at:0,goal:10000,fillKg:true,...v}}
  return o}
 function saveDoc(k,v){const body=clone(v);if(local){local[k]=body;localSave()}}
-function allDocs(){const o={settings:S,foods:{items:custom,codes,recipes},plan,programs:{items:programs},exercises:{items:myEx},mplan:mp,shopping:shop,rbedits:rbx};for(const k in DAYS)o['d-'+k]=DAYS[k];return clone(o)}
+function allDocs(){const o={settings:S,foods:{items:custom,codes,recipes},plan,programs:{items:programs},exercises:{items:myEx},mplan:mp,shopping:shop,rbedits:rbx};if(hkN())o.health=hk;for(const k in DAYS)o['d-'+k]=DAYS[k];return clone(o)}
 const backupText=()=>JSON.stringify({app:'adams-training-tracker',v:1,at:new Date().toISOString(),docs:allDocs()});
 function restore(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(e){return 'That isn\'t a tracker backup. Paste the whole backup text, from the first { to the last }.'}
  if(!b||b.app!=='adams-training-tracker'||!b.docs||typeof b.docs!=='object')return 'That isn\'t a tracker backup.';
- const keys=Object.keys(b.docs).filter(k=>k.startsWith('d-')||['settings','foods','plan','programs','exercises','mplan','shopping','rbedits'].includes(k));
- if(local)local={};rbx={};applyRbEdits();S={...DEF};custom=[];codes={};recipes=[];plan={train:[],rest:[]};programs=[];myEx=[];mp={};shop=clone(SHOP0);
+ const keys=Object.keys(b.docs).filter(k=>k.startsWith('d-')||['settings','foods','plan','programs','exercises','mplan','shopping','rbedits','health'].includes(k));
+ if(local)local={};rbx={};applyRbEdits();hk={days:{},at:0,goal:10000,fillKg:true};S={...DEF};custom=[];codes={};recipes=[];plan={train:[],rest:[]};programs=[];myEx=[];mp={};shop=clone(SHOP0);
  const m={};keys.forEach(k=>m[k]=b.docs[k]);DAYS=applyDocs(m);keys.forEach(k=>saveDoc(k,m[k]));return ''}
 const standalone=!window.claude;
 function save(d){DAYS[d]=clone(day(d));render();saveDoc('d-'+d,DAYS[d])}
@@ -811,7 +812,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='8 Dec 2026';
+const APP_VERSION='8 Dec 2026 (2)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1696,7 +1697,7 @@ function dropOldLinks(){const L=S.links||[];if(!L.some(l=>OLD_LINKS.some(o=>Stri
 function render(){dropOldLinks();autoSess();const v=view(),a=document.activeElement?.id;let body;
  if(state==='loading')body=`<div class="card" style="margin-top:16px"><p class="note" style="margin:0">Loading your tracker…</p></div>`;
  else if(v==='safety')body=vSafety();else if(firstRun()||v==='setup')body=firstRun()?vSetup():setFolds(vSetup());else if(v==='feedback')body=vFeedback();else if(v==='more')body=vMore();
- else body=v==='eat'?vEat():v==='training'?vTraining():v==='week'?vWeek():v==='body'?vBody2():vToday2();
+ else body=v==='eat'?vEat():v==='training'?vTraining():v==='week'?vWeek():v==='body'?vBody2()+hkTrends():vToday2();
  app.dataset.v=v;app.innerHTML=hero(v)+`<div class="wrap">${status()}${body}${firstRun()?'':foot()}</div>`+cardHtml()+sheetHtml()+(undo?`<div class="toast" role="status"><span>${esc(undo.msg)}</span>${undo.fn?'<button id="undo">Undo</button>':''}</div>`:'');
  document.documentElement.classList.toggle('fdlock',!!SH);if(v==='body'&&state!=='loading')chart();if(a&&a!=='addset'){const el=document.getElementById(a);if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')){el.focus();try{const n=el.value.length;el.setSelectionRange?.(n,n)}catch(e){}}}}
 // ---- events ----
@@ -1819,7 +1820,7 @@ app.addEventListener('input',e=>{const t=e.target,id=t.id,ds=t.dataset,v=num(t.v
  if(id==='fbt'){fbDraft=t.value;fbSent=false;return}
  if(id==='pa'){ui.pa=t.value;return}
  if(id==='kg'){ui.kg=t.value;saveUi()}else if(id==='rp'){ui.reps=t.value;saveUi()}
- else if(id==='wa'||id==='bw'||id==='bf'||ds.meas){const x=day(sel);DAYS[sel]=x;if(id==='wa')x.water=v;else if(id==='bw')x.weight=v;else if(id==='bf')x.bf=v;else{x.meas=x.meas||{};x.meas[ds.meas]=v}saveSoon(sel)}});
+ else if(id==='wa'||id==='bw'||id==='bf'||ds.meas){const x=day(sel);DAYS[sel]=x;if(id==='wa')x.water=v;else if(id==='bw'){x.weight=v;delete x.wsrc}else if(id==='bf')x.bf=v;else{x.meas=x.meas||{};x.meas[ds.meas]=v}saveSoon(sel)}});
 window.addEventListener('hashchange',()=>{if(location.hash!=='#setup')sd=null;render();window.scrollTo(0,0)});
 
 // ======== 5 Dec 2026: edit logged food, cardio and My foods ========
@@ -1916,7 +1917,7 @@ app.addEventListener('input',e=>{if(!rbe)return;const t=e.target,d=t.dataset,id=
  if(mac){const b=document.getElementById('rbmac');if(b)b.innerHTML=rbMacHtml()}});
 app.addEventListener('change',e=>{if(rbe&&e.target.id==='rbk')rbe.k=e.target.value});
 function ownerCard(){const ed0=Object.entries(rbx).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
- return `<h2>Owner</h2><div class="card">${ownerOn?`<p class="note" style="margin-top:0;color:var(--green)"><b>Owner mode is on.</b> Open any recipe in Eat › Recipes and tap Edit recipe.</p><button class="btn q" id="owoff">Switch off</button>
+ return `<h2>Owner</h2><div class="card">${ownerOn?`<p class="note" style="margin-top:0;color:var(--green)"><b>Owner mode is on.</b> Open any recipe in Eat › Recipes and tap Edit recipe.</p><button class="btn q" id="owoff">Switch off</button>${hkOwner()}
  <p class="lab" style="margin-top:12px">Your recipe edits</p>${ed0.length?ed0.map(([id,x])=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(x.r?.t||id)}<small>${x.at?nice(iso(new Date(x.at))):''}</small></span><button class="chip" data-rbreset="${esc(id)}">Reset</button></div>`).join(''):'<p class="note">None yet.</p>'}
  <p class="note">Edits change only this app on this device, and they go in your backups. Testers always keep the original recipes.</p>`
  :`<p class="note" style="margin-top:0">For the app owner only. Enter the owner passcode to edit the recipe book on this device.</p><div class="row"><div class="f w"><label for="owp">Passcode</label><input id="owp" type="password" autocomplete="off"></div><button class="btn" id="owgo">Unlock</button></div>`}</div>`}
@@ -1960,7 +1961,7 @@ function vToday2(){const T=tgt(sel),x=day(sel),fl=fluids(sel);
  <div class="chips">${[0.25,0.5].map(v=>`<button class="chip" data-wadd="${v}">+${v*1000} ml water</button>`).join('')}${dk.map((d,i)=>`<button class="chip" data-drk="${i}">+ ${esc(d.n)}${dc[d.n]?` · ${dc[d.n]}`:''}</button>`).join('')}${drinkL(x)?'<button class="chip" data-drclr="1">Clear drinks</button>':''}</div>
  <details class="flw"><summary>Change the water total</summary><div class="row"><div class="f"><label for="wa">Water (L)</label><input id="wa" type="number" inputmode="decimal" step="0.25" min="0" value="${x.water??''}" placeholder="0"></div></div>${foodFluidNote(x)}</details></div>`;
  // top of Today: room for an owner-only card (e.g. Health) above the strip
- return leftStrip()+nextCard()+diary()+fluid
+ return hkCard()+leftStrip()+nextCard()+diary()+fluid
  +fold('wk','This week',`${wkSessions()} / ${S.weekGoal} sessions`,weekCard())
  +`<button class="fdfab" data-fdfab="1" aria-label="Add food">+</button>`}
 // Eat › My plans: training and rest-day plans, barcode scan and your own foods
@@ -2042,6 +2043,74 @@ function hero(v){const fr=firstRun(),sp=fr||v==='setup'||v==='feedback'||v==='sa
  :`<div class="top"><button class="nav" data-go="-1" aria-label="Previous day">‹</button><h1>${sel===today?'Today':nice(sel)}</h1><button class="nav" data-go="1" aria-label="Next day">›</button></div>
  <p class="sub">${nice(sel)} · ${isTrain(sel)?'Training day':'Rest day'} <button data-dt="1">Change</button>${sel!==today?'<button data-go="0">Back to today</button>':''}</p>`}
  </div></div>${fr?'':botNav(v)}`}
+
+// ======== 8 Dec 2026: Apple Health import (owner only) ========
+// An iPhone Shortcut ("Long Game Health") copies lines like  steps|2026-12-06|9810|count
+// and the owner pastes them in Settings › Owner. Data is saved on this device only
+// (doc 'health', also in backups). Testers never see any of this: every view checks ownerOn.
+let hk={days:{},at:0,goal:10000,fillKg:true},hkPrev=null,hkMsg='';
+const HKK=['steps','dist','active','rhr','hrv','sleep','kg'];
+const hkN=()=>Object.keys(hk.days||{}).length;
+function hkParse(txt){txt=String(txt||'').trim();const acc={},put=(d,k,v,mode)=>{if(!/^\d{4}-\d\d-\d\d$/.test(d)||!isFinite(v)||v<0)return;const o=acc[d]=acc[d]||{},c=o['_'+k]=o['_'+k]||[];c.push(v);o[k]=mode==='sum'?c.reduce((a,b)=>a+b,0):mode==='last'?v:c.reduce((a,b)=>a+b,0)/c.length};
+ if(txt.startsWith('{')){try{const j=JSON.parse(txt);(j.days||[]).forEach(r=>HKK.forEach(k=>{if(r[k]!=null&&r[k]!=='')put(String(r.d),k,+r[k],'last')}))}catch(e){return null}}
+ else txt.split(/[\r\n]+/).forEach(line=>{const p=line.split('|').map(x=>x.trim());if(p.length<3)return;
+  const k=p[0].toLowerCase(),d=p[1],u=(p[3]||'').toLowerCase();let v=parseFloat(String(p[2]).replace(/,/g,''));if(!isFinite(v))return;
+  if(k==='steps')put(d,'steps',v,'sum');
+  else if(k==='dist'||k==='distance')put(d,'dist',u==='m'?v/1000:u==='mi'?v*1.609344:v,'sum');
+  else if(k==='active'||k==='energy')put(d,'active',u==='kj'?v/4.184:v,'sum');
+  else if(k==='rhr')put(d,'rhr',v,'avg');
+  else if(k==='hrv')put(d,'hrv',v,'avg');
+  else if(k==='kg'||k==='weight')put(d,'kg',u==='lb'?v*0.45359237:u==='g'?v/1000:v,'last');
+  else if(k==='sleep'){if(/awake|in ?bed/.test(u))return;put(d,'sleep',v,'sum')}});
+ const out={};Object.keys(acc).sort().forEach(d=>{const o={};HKK.forEach(k=>{if(acc[d][k]!=null)o[k]=k==='dist'||k==='kg'?r1(acc[d][k]):Math.round(acc[d][k])});if(Object.keys(o).length)out[d]=o});
+ return Object.keys(out).length?out:null}
+const hkHM=m=>`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,'0')} m`;
+function hkSave(){const P=hkPrev;if(!P)return;const n=Object.keys(P).length;
+ hk={...hk,days:{...hk.days,...P},at:Date.now()};saveDoc('health',hk);
+ if(hk.fillKg)Object.entries(P).forEach(([d,o])=>{if(o.kg==null)return;const x=day(d);if(x.weight!=null&&x.wsrc!=='health')return;x.weight=o.kg;x.wsrc='health';DAYS[d]=x;saveDoc('d-'+d,x)});
+ hkPrev=null;hkMsg='';ed={};location.hash='#today';sel=today;render();window.scrollTo(0,0);flash(`Saved ${n} day${n===1?'':'s'} from Apple Health.`)}
+function hkOwner(){if(!ownerOn)return '';const n=hkN(),P=hkPrev;
+ return `<p class="lab" style="margin-top:14px">Apple Health</p>
+ <p class="note" style="margin-top:0">${n?`${n} days saved. Last import ${nice(iso(new Date(hk.at)))}, ${new Date(hk.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}.`:'Nothing imported yet. Run your Long Game Health Shortcut first.'}</p>
+ <button class="btn" id="hkimp" style="width:100%">Import from Health</button>
+ ${hkMsg||P?`<div class="f" style="margin-top:8px"><label for="hktx">Or paste here</label><textarea id="hktx" placeholder="Paste what the Shortcut copied">${esc(ui.hktx||'')}</textarea></div>`:''}
+ ${hkMsg?`<p class="note" style="color:var(--red)">${esc(hkMsg)}</p>`:''}
+ ${P?`<p class="note"><b>${Object.keys(P).length} days found.</b> ${Object.keys(P).filter(d=>hk.days[d]).length} already saved will be updated.</p>
+  ${Object.keys(P).sort().reverse().map(d=>{const o=P[d];return `<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${nice(d)}<small>${[o.sleep!=null?hkHM(o.sleep)+' sleep':'',o.rhr!=null?o.rhr+' bpm':'',o.kg!=null?o.kg+' kg':''].filter(Boolean).join(' · ')||'&nbsp;'}</small></span><span class="v">${o.steps!=null?o.steps.toLocaleString('en-AU')+' steps':''}</span></div>`}).join('')}
+  <div class="row" style="margin-top:10px"><button class="btn q" id="hkcan" style="flex:1">Cancel</button><button class="btn" id="hkok" style="flex:1">Save</button></div>`:''}
+ <div class="row" style="margin-top:12px;align-items:center"><div class="f"><label for="hkgoal">Daily step goal</label><input id="hkgoal" type="number" inputmode="numeric" step="500" min="1000" value="${hk.goal||10000}"></div></div>
+ <label class="ai" style="margin-top:6px"><input type="checkbox" id="hkkg" ${hk.fillKg!==false?'checked':''}><span>Fill Body weight from Health on days I haven't typed one<small>A weight you type always wins.</small></span></label>
+ ${n?'<button class="btn q" id="hkdel" style="width:100%;margin-top:8px">Delete all Health data from this device</button>':''}
+ <p class="note">Health data stays on this device and in your own backups. Active energy is shown for interest only. Your calorie targets keep using the app's formula.</p>`}
+function hkCard(){if(!ownerOn||!hkN())return '';const d=hk.days[sel]?sel:hk.days[add(sel,-1)]?add(sel,-1):null;
+ if(!d)return sel===today?`<div class="card"><p class="note" style="margin:0"><b>Apple Health:</b> nothing for yesterday yet. Run your Shortcut, then import in More › Settings › Owner.</p></div>`:'';
+ const o=hk.days[d],g=hk.goal||10000,st=(b,l)=>`<div class="stat"><b>${b}</b><span>${l}</span></div>`;
+ return `<div class="card"><div class="mh" style="padding-top:0"><span>Apple Health</span><span class="v">${d===today?'Today so far':d===add(today,-1)?'Yesterday':nice(d)}</span></div>
+ ${o.steps!=null?`<div class="g" style="--c:var(--green)"><span>Steps</span><div class="tr"><i style="width:${Math.min(100,o.steps/g*100)}%"></i></div><b>${o.steps.toLocaleString('en-AU')} <small>/ ${g.toLocaleString('en-AU')}</small></b></div>`:''}
+ <div class="stats" style="margin-top:8px">${[o.dist!=null?st(`${o.dist} km`,`walked (${r1(o.dist*0.621371)} mi)`):'',o.active!=null?st(`${o.active} kcal`,`active energy (${Math.round(o.active*4.184).toLocaleString('en-AU')} kJ)`):'',o.sleep!=null?st(hkHM(o.sleep),'sleep'):'',o.rhr!=null?st(`${o.rhr} bpm`,'resting heart rate'):'',o.hrv!=null?st(`${o.hrv} ms`,'HRV'):'',o.kg!=null?st(`${o.kg} kg`,`weight (${r1(o.kg*2.20462)} lb)`):''].join('')}</div></div>`}
+function hkTrends(){if(!ownerOn||!hkN())return '';const ks=[];for(let i=7;i>=1;i--)ks.push(add(today,-i));
+ const bars=(k,col,lab,max,goal)=>{const vs=ks.map(d=>hk.days[d]?.[k]),top=max||Math.max(1,...vs.filter(v=>v!=null))*1.1;
+  return `<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-items:end;height:110px;margin:6px 0 2px">${ks.map((d,i)=>{const v=vs[i];return `<div style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:2px;font-size:11px;color:var(--mute)"><span>${v!=null?lab(v):'–'}</span><i style="display:block;width:100%;border-radius:5px 5px 2px 2px;background:${col};height:${v!=null?Math.max(3,v/top*70):0}%;${goal&&v>=goal?'outline:2px solid var(--green);outline-offset:-2px':''}"></i><span>${DN[dt(d).getDay()].slice(0,3)}</span></div>`}).join('')}</div>`};
+ const avg=k=>{const v=ks.map(d=>hk.days[d]?.[k]).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+ const a=avg('steps'),sl=avg('sleep'),rh=avg('rhr'),hv=avg('hrv');
+ return `<h2>Last 7 days from Health</h2>
+ <div class="card"><div class="mh" style="padding-top:0"><span>Steps</span><span class="v">${a!=null?Math.round(a).toLocaleString('en-AU')+' a day':''}</span></div>${bars('steps','var(--green)',v=>r1(v/1000)+'k',0,hk.goal||10000)}<p class="note" style="margin-bottom:0">Outlined days reached your goal of ${(hk.goal||10000).toLocaleString('en-AU')}.</p></div>
+ <div class="card"><div class="mh" style="padding-top:0"><span>Sleep</span><span class="v">${sl!=null?hkHM(sl)+' a night':''}</span></div>${bars('sleep','var(--blue)',v=>r1(v/60)+'h',600)}</div>
+ <div class="card"><div class="mh" style="padding-top:0"><span>Resting heart rate</span><span class="v">${rh!=null?Math.round(rh)+' bpm':''}</span></div>${bars('rhr','var(--cherry)',v=>v)}
+ <div class="mh"><span>HRV</span><span class="v">${hv!=null?Math.round(hv)+' ms':''}</span></div>${bars('hrv','var(--sand)',v=>v)}
+ <p class="note" style="margin-bottom:0">Resting heart rate 5 bpm or more above your usual, or HRV well below it, along with poor sleep, is a cue to train lighter that day.</p></div>`}
+app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!ownerOn)return;
+ if(t.id==='hkimp'){const go=txt=>{const P=hkParse(txt);if(P){hkPrev=P;hkMsg=''}else{hkPrev=null;hkMsg='That doesn\'t look like data from the Long Game Health Shortcut. Run the Shortcut again, then tap Import from Health. You can also paste it in the box below.'}render()};
+  if(navigator.clipboard?.readText)navigator.clipboard.readText().then(go,()=>{hkMsg='This phone didn\'t allow reading the clipboard. Paste into the box below instead.';render()});else{hkMsg='Paste what the Shortcut copied into the box below.';render()}return}
+ if(t.id==='hkok'){hkSave();return}
+ if(t.id==='hkcan'){hkPrev=null;hkMsg='';ui.hktx='';render();return}
+ if(t.id==='hkdel'){const old=clone(hk);const kgDays=Object.keys(DAYS).filter(d=>DAYS[d].wsrc==='health');
+  kgDays.forEach(d=>{const x=DAYS[d];delete x.weight;delete x.wsrc;saveDoc('d-'+d,x)});hk={...hk,days:{},at:0};saveDoc('health',hk);hkPrev=null;render();
+  offerUndo('Health data deleted from this device.',()=>{hk=old;saveDoc('health',hk);Object.keys(old.days).forEach(d=>{if(kgDays.includes(d)&&old.days[d].kg!=null){const x=day(d);x.weight=old.days[d].kg;x.wsrc='health';DAYS[d]=x;saveDoc('d-'+d,x)}});undo=null;render()});render();return}});
+app.addEventListener('input',e=>{if(!ownerOn)return;if(e.target.id==='hktx'){ui.hktx=e.target.value;const P=hkParse(e.target.value);if(P){hkPrev=P;hkMsg='';ui.hktx='';render()}}});
+app.addEventListener('change',e=>{if(!ownerOn)return;const id=e.target.id;
+ if(id==='hkgoal'){const v=Math.round(+e.target.value);hk={...hk,goal:v>=1000?v:10000};saveDoc('health',hk);render()}
+ else if(id==='hkkg'){hk={...hk,fillKg:e.target.checked};saveDoc('health',hk)}});
 
 boot();
 }
