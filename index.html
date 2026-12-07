@@ -1942,12 +1942,12 @@ function leftStrip(){const t=totals(sel),T=tgt(sel),D=diaryData(),pl=fdSum(D.fla
  const left=T.kcal-t.kcal;
  return `<div class="card fdsum"><div class="fdk"><b>${Math.round(t.kcal).toLocaleString()}<small> of ${T.kcal.toLocaleString()} kcal</small></b><span>${left>=0?Math.round(left).toLocaleString()+' left':Math.round(-left).toLocaleString()+' over'}</span></div>${bar('kcal','var(--food)')}
  <div class="fdm">${[['P','Protein','#C2255C'],['C','Carbs','#E0A100'],['F','Fat','var(--train)']].map(([k,l,c])=>`<div><span>${l}</span><b>${Math.round(t[k])} / ${T[k]} g</b>${bar(k,c)}<small>${t[k]<=T[k]?Math.round(T[k]-t[k])+' g left':Math.round(t[k]-T[k])+' g over'}</small></div>`).join('')}</div>
- <p class="note" style="margin:8px 0 0">Solid is eaten, pale is still planned${pl.kcal?`: ${Math.round(t.kcal+pl.kcal).toLocaleString()} kcal if you eat it all`:''}. Fibre ${Math.round(t.Fi)} of ${fib} g.</p></div>`}
+ <p class="note" style="margin:8px 0 0">Solid is logged, pale is still planned${pl.kcal?`: ${Math.round(t.kcal+pl.kcal).toLocaleString()} kcal if you log it all`:''}. Fibre ${Math.round(t.Fi)} of ${fib} g.</p></div>`}
 function diary(){const D=diaryData();
  return D.map(d=>{const rows=d.rows,ea=rows.filter(r=>r.i!=null),pl=rows.filter(r=>r.i==null&&!r.opt),req=rows.filter(r=>r.plan!=null&&!r.opt),es=fdSum(ea),ps=fdSum(pl),all=req.length&&req.every(r=>r.i!=null);
-  return `<section class="fdmeal"><div class="fdh"><div><b>${esc(d.m)}</b><small>${rows.length?`${Math.round(es.kcal)} kcal eaten${ps.kcal?` · ${Math.round(ps.kcal)} planned`:''}`:'Nothing yet'}</small></div>${req.length?`<button class="fdall${all?' on':''}" data-fdall="${esc(d.m)}">${all?'✓ Tracked':'Track all'}</button>`:''}</div>
+  return `<section class="fdmeal"><div class="fdh"><div><b>${esc(d.m)}</b><small>${rows.length?`${Math.round(es.kcal)} kcal logged${ps.kcal?` · ${Math.round(ps.kcal)} planned`:''}`:'Nothing yet'}</small></div>${req.length?`<button class="fdall${all?' on':''}" data-fdall="${esc(d.m)}">${all?'✓ Logged':'Log all'}</button>`:''}</div>
   ${rows.map(r=>{const v=rowMac(r),on=r.i!=null,f=findFood(r.food);
-   return `<div class="fdr${on?' on':''}${r.opt&&!on?' opt':''}"><button class="fdck" data-fdck="${esc(fdKey(r.meal,r.food))}" ${r.i!=null?`data-fdi="${r.i}"`:''} aria-label="${on?'Mark not eaten':'Mark eaten'}: ${esc(r.food)}"><i></i></button>
+   return `<div class="fdr${on?' on':''}${r.opt&&!on?' opt':''}"><button class="fdck" data-fdck="${esc(fdKey(r.meal,r.food))}" ${r.i!=null?`data-fdi="${r.i}"`:''} aria-label="${on?'Unlog':'Log'}: ${esc(r.food)}"><i></i></button>
    <button class="fdn" ${r.drk?'disabled':''} data-fded="${esc(fdKey(r.meal,r.food))}" ${r.i!=null?`data-fdi="${r.i}"`:''}>${esc(r.drk&&r.e.drk?r.e.drk+' · '+r.food:r.food)}${f&&f[9]==='recipe'||cardRef(r.food)?'<span class="fdtag">Recipe</span>':''}<small>${esc(amtTxt(r.food,r.amt))}${!on&&r.plan!=null?(r.opt?' · optional':' · planned'):''}${on&&r.plan!=null&&+r.amt!==+r.plan?` · planned ${esc(amtTxt(r.food,r.plan))}`:''}${v?` · P ${r1(v.P)} C ${r1(v.C)} F ${r1(v.F)}`:''}</small></button><span class="fdv">${v?Math.round(v.kcal):'–'} kcal</span></div>`}).join('')}
   <button class="fdadd" data-fdadd="${esc(d.m)}">+ Add food</button></section>`}).join('')}
 function nextCard(){const x=day(sel),rows=[];
@@ -1989,9 +1989,9 @@ function sheetBody(){const s=SH;
  const v=foodRow({food:s.food,amt:+s.amt||0}),u=f[7],ex=s.mode==='edit'?s.i:fdExisting(s.meal,s.food),pa=fdPlanned(s.meal,s.food);
  const q=u==='serves'?[0.5,1,1.5,2]:u==='g'||u==='ml'?(f[8]<=20?[5,10,15,20,30]:[50,100,150,200,250]):[1,2,3,4];
  let hint='',go=`Add to ${s.meal}`;
- if(s.mode==='amt'){if(ex>=0){hint=`You've already logged ${amtTxt(s.food,day(sel).food[ex].amt)} of this at ${s.meal}. This changes that line to the amount below, so it's only counted once.`;go='Update amount'}else if(pa!=null){hint=`${s.food} is planned for ${s.meal} (${amtTxt(s.food,pa)}). This marks it eaten at the amount below, so it's only counted once.`;go='Mark as eaten'}}
+ if(s.mode==='amt'){if(ex>=0){hint=`You've already logged ${amtTxt(s.food,day(sel).food[ex].amt)} of this at ${s.meal}. This changes that line to the amount below, so it's only counted once.`;go='Update amount'}else if(pa!=null){hint=`${s.food} is planned for ${s.meal} (${amtTxt(s.food,pa)}). This logs it at the amount below, so it's only counted once.`;go='Log it'}}
  if(s.mode==='edit'){go='Save'}
- if(s.mode==='plan')go='Mark as eaten';
+ if(s.mode==='plan')go='Log it';
  const linked=s.mode==='edit'&&fdPlanned(day(sel).food[s.i]?.meal,s.food)!=null;
  return `${s.mode==='amt'?'<button class="lk fdback" data-fdback="1">‹ Back to search</button>':''}
  <p class="fdlab">Amount (${esc(u==='serves'?'serves':u)})</p><div class="fdamt"><button data-fdst="-1" aria-label="Less">−</button><input id="fda" type="number" inputmode="decimal" step="any" min="0" value="${esc(s.amt)}"><button data-fdst="1" aria-label="More">+</button></div>
