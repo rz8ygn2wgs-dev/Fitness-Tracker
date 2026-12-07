@@ -813,7 +813,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='8 Dec 2026 (3)';
+const APP_VERSION='8 Dec 2026 (4)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1849,7 +1849,7 @@ const AF=(()=>{try{return JSON.parse(document.getElementById('afcd').textContent
 const RBMAP=(()=>{try{return JSON.parse(document.getElementById('rbmap').textContent)}catch(e){return{}}})();
 const RB0={};RB.forEach(r=>RB0[r.id]=clone(r));
 let rbx={},rbe=null;
-const OWNER_SALT='lg-owner-v1:',OWNER_HASH='9e2ad1db351ea8713c40365c5e6ae77a1b81bd7e2daf40cb7c281a95caffbb1e';
+const OWNER_SALT='lg-owner-v1:',OWNER_HASH='38d7aaf6d8f67465bd6d284c89a8a6a9fc8ddecda20bbed8e4bc9341d70f7a4c';
 let ownerOn=false;try{ownerOn=localStorage.getItem('att-owner')===OWNER_HASH}catch(e){}
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function applyRbEdits(){RB.forEach(r=>{const o0=RB0[r.id];for(const k of Object.keys(r))delete r[k];Object.assign(r,clone(o0));const x=rbx[r.id];if(x&&x.r)Object.assign(r,clone(x.r))});
