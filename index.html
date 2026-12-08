@@ -298,7 +298,7 @@ const EXG=[["Legs",["Bodyweight squat","Reverse lunge (each leg)","Glute bridge"
 ["Back",["Inverted row","Pull-up","Chin-up","Lat pulldown","Cable lat pullover","Straight-arm pulldown","High row","Standing iso-lateral row","Seated cable row","Barbell row","One-arm dumbbell row","T-bar row","Rack pull"]],
 ["Arms",["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Machine hammer preacher curl","Bayesian curl","Cable curl","Close-grip supinated pulldown curl","Triceps pushdown","V-bar triceps extension","Overhead triceps extension","Unilateral Katana extension","Skull crusher","Close-grip bench press","Smith machine JM press"]],
 ["Core",["Plank (seconds)","Dead bug (each side)","Plank","Side plank","Hanging leg raise","Cable crunch","Ab wheel","Dead bug","Pallof press","Russian twist","Cable oblique twist","45-degree back extension side bend","Farmer's carry"]]];
-const SESS=["Upper","Lower","Push","Pull","Legs","Full body","Cardio","Class","PT session","Other"];
+const SESS=["Upper","Lower","Full body","Cardio","Class","PT session","Other"];
 const MEALS=["Breakfast","Morning snack","Lunch","Afternoon snack","Before training","After training","Dinner","Evening snack","Other"];
 // activity: [default min, incline %, speed km/h, MET if no speed]. METs from the 2024 Adult Compendium (Herrmann 2024): stationary bike general 01200, rowing moderate 02071, elliptical moderate 02048, stair treadmill 02065, freestyle laps 18240, RPM/Spin class 01270.
 const ACT={"Treadmill walk":[30,0,5,0],"Treadmill run":[30,1,9,0],"Outdoor walk":[45,0,5,0],"Run":[30,0,10,0],"Bike":[30,0,0,6.8],"Rower":[20,0,0,5],"Elliptical":[30,0,0,5],"Stair climber":[20,0,0,9.3],"Swim":[30,0,0,5.8],"RPM class":[45,0,0,9],"Other":[30,0,0,5]};
@@ -1291,16 +1291,17 @@ function cardioForm(){const CE=ui.cedit!=null?day(sel).cardio[ui.cedit]:null;if(
  const fld=(id,lab,ph,ex='')=>`<div class="f"><label for="${id}">${lab}</label><input id="${id}" type="number" inputmode="decimal" ${ex} placeholder="${ph}" value="${pv[id]!=null?esc(pv[id]):''}"></div>`;
  const eff=`<div class="f"><label for="crpe">Effort (1–10)</label><select id="crpe"><option value="">–</option>${EFFORT.map(([v,l])=>`<option value="${v}" ${CE?.rpe===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
  const hr=fld('ch','Avg heart rate','optional');
- const F={tm:fld('cm','Time (min)',A[0])+fld('ci','Incline (%)',A[1],'step="0.5"')+fld('csp','Speed (km/h)',A[2],'step="0.1"')+hr,
+ const pcF=`<div class="f"><label for="cpc">Pace (min:sec per km)</label><input id="cpc" type="text" inputmode="decimal" placeholder="${fmtPace(60/A[2])}" value="${CE?.spd?fmtPace(60/CE.spd):''}"></div>`;
+ const F={tm:fld('cm','Time (min)',A[0])+fld('ci','Incline (%)',A[1],'step="0.5"')+(a==='Treadmill walk'?pcF:fld('csp','Speed (km/h)',A[2],'step="0.1"'))+hr,
   out:fld('cm','Time (min)',A[0])+fld('ck','Distance (km)','e.g. 5','step="0.01"')+fld('ca','Ascent (m)','optional')+hr,
   mach:fld('cm','Time (min)',A[0])+eff+fld('ck','Distance (km)','optional','step="0.01"')+hr,
   swim:fld('cm','Time (min)',A[0])+fld('cmt','Distance (m)','e.g. 1000')+eff+hr,
   class:fld('cm','Time (min)',A[0])+eff+hr}[ty];
- const note={tm:'Distance and ascent are worked out from speed, incline and time.',out:'Pace is worked out from distance and time.',mach:'Energy is estimated from the activity, time and effort.',swim:'Energy is estimated from time and effort.',class:'Energy is estimated from the class, time and effort. 5 is moderate, 7 hard.'}[ty];
+ const note={tm:a==='Treadmill walk'?'Type pace as min:sec, e.g. 11:19 for 5.3 km/h. Distance and ascent are worked out from pace, incline and time.':'Distance and ascent are worked out from speed, incline and time.',out:'Pace is worked out from distance and time.',mach:'Energy is estimated from the activity, time and effort.',swim:'Energy is estimated from time and effort.',class:'Energy is estimated from the class, time and effort. 5 is moderate, 7 hard.'}[ty];
  return `<div class="card"><div class="row"><div class="f w"><label for="ac">Activity</label><select id="ac">${Object.keys(ACT).map(o=>opt(o,a)).join('')}</select></div></div><div class="row cgrid" style="margin-top:8px">${F}</div><div class="row" style="margin-top:10px;align-items:center"><button class="btn" id="addc">${CE?'Save changes':'Add '+esc(a.toLowerCase())}</button>${CE?'<button class="btn q" id="ccancel">Cancel</button>':''}${info(note+' Leave a box empty to use the grey default.')}</div></div>`}
 function addCardio(){const a=ACT[ui.act]?ui.act:'Treadmill walk',ty=CTYPE(a),c={act:a},g=id=>{const el=document.getElementById(id);return el?num(el.value):null};
  const t=g('cm');if(t!=null)c.min=t;const h=g('ch');if(h!=null)c.hr=h;
- if(ty==='tm'){const i=g('ci'),sp=g('csp');if(i!=null)c.inc=i;if(sp!=null)c.spd=sp}
+ if(ty==='tm'){const i=g('ci'),sp=g('csp');if(i!=null)c.inc=i;if(sp!=null)c.spd=sp;const pe=document.getElementById('cpc');if(pe&&pe.value.trim()){const mpk=parsePace(pe.value);if(!mpk){flash('Type pace as min:sec, e.g. 11:19.');return}c.spd=Math.round(60/mpk*100)/100}}
  if(ty==='out'){const k=g('ck'),as=g('ca');if(k!=null)c.km=k;if(as!=null)c.asc=as;const m=c.min??ACT[a][0];if(k&&m)c.spd=Math.round(k/(m/60)*100)/100}
  if(ty==='mach'){const k=g('ck');if(k!=null)c.km=k}
  if(ty==='swim'){const m=g('cmt');if(m!=null)c.km=m/1000}
@@ -1308,7 +1309,7 @@ function addCardio(){const a=ACT[ui.act]?ui.act:'Treadmill walk',ty=CTYPE(a),c={
  if(ui.cedit!=null&&day(sel).cardio[ui.cedit]){const k=ui.cedit;ui.cedit=null;mut(y=>y.cardio[k]=c);flash(`${a} updated.`);return}mut(y=>y.cardio.push(c));flash(`${a} added.`)}
 function cardioRows(){const x=day(sel);if(!x.cardio.length)return '';
  return `<p class="lab">Cardio logged</p>${x.cardio.map((e,i)=>{const r=cardio(e,sel),ty=CTYPE(e.act),bits=[Math.round(r.t)+' min'];
-  if(ty==='tm'){if(r.inc)bits.push(r1(r.inc)+'%');if(r.sp)bits.push(r1(r.sp)+' km/h');if(r.km)bits.push(r1(r.km)+' km')}
+  if(ty==='tm'){if(r.inc)bits.push(r1(r.inc)+'%');if(r.sp)bits.push(e.act==='Treadmill walk'?fmtPace(60/r.sp)+' /km':r1(r.sp)+' km/h');if(r.km)bits.push(r1(r.km)+' km')}
   else if(ty==='out'){if(r.km)bits.push(r1(r.km)+' km');if(r.pace)bits.push(fmtPace(r.pace)+' /km');if(r.asc)bits.push(Math.round(r.asc)+' m up')}
   else if(ty==='swim'){if(e.km)bits.push(Math.round(e.km*1000)+' m');if(e.rpe)bits.push('effort '+e.rpe)}
   else{if(e.rpe)bits.push('effort '+e.rpe);if(e.km)bits.push(r1(e.km)+' km')}
