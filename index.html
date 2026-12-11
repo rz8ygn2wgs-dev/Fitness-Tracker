@@ -389,7 +389,7 @@ function restore(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(e){return
  if(!b||b.app!=='adams-training-tracker'||!b.docs||typeof b.docs!=='object')return 'That isn\'t a tracker backup.';
  const keys=Object.keys(b.docs).filter(k=>k.startsWith('d-')||['settings','foods','plan','programs','exercises','mplan','shopping','rbedits','health'].includes(k));
  if(local)local={};rbx={};applyRbEdits();hk={days:{},at:0,goal:10000,fillKg:true};S={...DEF};custom=[];codes={};recipes=[];plan={train:[],rest:[]};programs=[];myEx=[];mp={};shop=clone(SHOP0);
- const m={};keys.forEach(k=>m[k]=b.docs[k]);DAYS=applyDocs(m);keys.forEach(k=>saveDoc(k,m[k]));smSwap();return ''}
+ const m={};keys.forEach(k=>m[k]=b.docs[k]);DAYS=applyDocs(m);keys.forEach(k=>saveDoc(k,m[k]));smSwap();optDrop();return ''}
 const standalone=!window.claude;
 function save(d){DAYS[d]=clone(day(d));render();saveDoc('d-'+d,DAYS[d])}
 const saveFoods=()=>saveDoc('foods',{items:custom,codes,recipes});
@@ -401,7 +401,7 @@ const mut=f=>{const x=day(sel);DAYS[sel]=x;f(x);save(sel)};
 let migrated=false;
 async function boot(){
  // everything a person logs is kept in this browser only; nothing is sent to a server
- local=localLoad();if(local){DAYS=applyDocs(local);smSwap();state='local';if(S.setup&&!S.since){S={...S,since:Date.now()};saveDoc('settings',S)}}else state='nodb';render();
+ local=localLoad();if(local){DAYS=applyDocs(local);smSwap();optDrop();state='local';if(S.setup&&!S.since){S={...S,since:Date.now()};saveDoc('settings',S)}}else state='nodb';render();
  try{db=await window.claude?.use?.('db')}catch(e){db=null}
  try{usr=await window.claude?.use?.('user')}catch(e){usr=null}
  if(db&&usr){try{uid=await usr.id()}catch(e){uid=null}}
@@ -410,7 +410,7 @@ async function boot(){
  // earlier versions saved to the person's Claude account: move any of that onto this device, then remove it from the server
  if(local){try{const col=db.collection('data/users/'+uid),sn=await col.get(),docs=sn?.docs||[];
   if(docs.length){let moved=0;docs.forEach(x=>{if(!(x.id in local)){local[x.id]=clone(x.data()||{});moved++}});
-   if(moved){localSave();DAYS=applyDocs(local);smSwap();migrated=true}
+   if(moved){localSave();DAYS=applyDocs(local);smSwap();optDrop();migrated=true}
    for(const x of docs){try{await col.doc(x.id).delete()}catch(e){}}render()}}catch(e){}}
  // feedback is the only thing that leaves the device, and only when the person taps Send
  db.doc('feedback/'+uid).onSnapshot(s=>{fb=s.exists?clone(s.data().items||[]):[];render()},()=>{});
@@ -813,7 +813,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='12 Dec 2026 (4)';
+const APP_VERSION='12 Dec 2026 (5)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -829,7 +829,7 @@ function extraItems(date){return extrasFor(date).filter(e=>!e.alt).map(e=>{const
 function extrasCard(){const k=ui.xt==='rest'?'rest':'train',L=(S.extras||{})[k]||[],f0=ui.xf||BASE[0][0],fd=findFood(f0);
  const t=L.reduce((a,e)=>{const r=foodRow(e);if(r)for(const q of['kcal','P','C','F'])a[q]+=r[q];return a},{kcal:0,P:0,C:0,F:0});
  return `<details class="card" ${ui.xopen?'open':''} data-xopen="1"><summary>Daily extras <small class="note" style="margin-left:auto">${((S.extras||{}).train||[]).length+((S.extras||{}).rest||[]).length?'added to every planned day':'none yet'}</small></summary>
- <p class="note" style="margin-top:0">Things you have every day on top of planned meals, such as coffees, a protein drink or a side of potato. They count in the week's totals, go on the shopping list and are logged with <b>Log to food diary</b>. Optional sides (carrot, potato, green beans, mash, rice) are left unticked for you to tick yourself.</p>
+ <p class="note" style="margin-top:0">Things you have every day on top of planned meals, such as coffees, a protein drink or a side of potato. They count in the week's totals, go on the shopping list and are logged with <b>Log to food diary</b>.</p>
  <div class="seg" role="group" aria-label="Extras for"><button class="chip" data-xt="train" aria-pressed="${k==='train'}">Training days</button><button class="chip" data-xt="rest" aria-pressed="${k==='rest'}">Rest days</button></div>
  ${L.map((e,i)=>{const r=foodRow(e);return `<div class="it"><span>${esc(e.food)}<small>${esc(e.meal)}${e.opt?' · optional':''} · ${esc(amtTxt(e.food,e.amt))}${r?` · ${Math.round(r.kcal)} kcal · P ${r1(r.P)}`:''}</small></span><span></span><button class="x" data-xrm2="${i}" aria-label="Remove ${esc(e.food)}">×</button></div>`}).join('')||'<p class="note">Nothing yet.</p>'}
  ${L.length?`<p class="note">Extras total: ${Math.round(t.kcal)} kcal · P ${Math.round(t.P)} · C ${Math.round(t.C)} · F ${Math.round(t.F)}</p>`:''}
@@ -2134,6 +2134,8 @@ app.addEventListener('change',e=>{if(!ownerOn)return;const id=e.target.id;
 
 // ---- one-off swap (8 Dec 2026 (3)): a person's own "Breakfast smoothie …" recipe or food is replaced by the built-in Breakfast Smoothie.
 // Past days keep the numbers they were logged with (macros and fluid are stamped on each entry); today and later use the new recipe.
+// 12 Dec 2026 (5): optional daily extras (opt:true, e.g. lunch carrot, dinner potato/beans/mash/rice) are removed; add them by hand when eaten
+function optDrop(){const ex=S.extras;if(!ex)return;let ch=false;const nx={};['train','rest'].forEach(k=>{const L=ex[k]||[];nx[k]=L.filter(e=>!e.opt);if(nx[k].length!==L.length)ch=true});if(ch){S={...S,extras:{...ex,...nx}};saveDoc('settings',S)}}
 function smSwap(){const NEWN='Breakfast Smoothie',NREF='rb:breakfast-smoothie',isOld=n=>/^breakfast smoothie\b/i.test(String(n||''))&&n!==NEWN;
  const olds={};recipes.filter(r=>isOld(r.name)).forEach(r=>olds[r.name]=recRow(r));custom.filter(f=>isOld(f[0])).forEach(f=>{if(!olds[f[0]])olds[f[0]]=f});
  const names=Object.keys(olds);if(!names.length)return false;
