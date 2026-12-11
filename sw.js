@@ -1,6 +1,6 @@
 // The Long Game: keeps a copy of the tracker on the phone so it opens with no signal.
 // Always fetches the newest version from the internet first, skipping any saved copy, so updates show straight away.
-const CACHE='long-game-v37';
+const CACHE='long-game-v38';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

@@ -319,7 +319,7 @@ const OPEN=new Set(),FOLD=new Set();
 let ed={},sel=today,DAYS={},S={...DEF},custom=[],codes={},recipes=[],plan={train:[],rest:[]},programs=[],myEx=[],scan={},db=null,usr=null,uid=null,owner=false,state='loading',warn='';
 let bkMsg='',bkShow=false,sd=null,rec=null,fb=[],allFb=[],tn={},fbDraft='',fbArea='General',fbSent=false;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let ui=store.get('att-ui',{});(ui.fold||['meal']).forEach(k=>FOLD.add(k));ui={ex:EXG[0][1][0],sess:SESS[0],act:'Treadmill walk',meal:'Breakfast',food:BASE[0][0],pt:'train',pm:'Breakfast',pf:BASE[0][0],...ui};
+let ui=store.get('att-ui',{});delete ui.eq;delete ui.rq;delete ui.mq;(ui.fold||['meal']).forEach(k=>FOLD.add(k));ui={ex:EXG[0][1][0],sess:SESS[0],act:'Treadmill walk',meal:'Breakfast',food:BASE[0][0],pt:'train',pm:'Breakfast',pf:BASE[0][0],...ui};
 const saveUi=()=>store.set('att-ui',ui);
 // ---- foods, recipes ----
 const recRow=r=>[r.name,'1 serve',r.kcal,r.P,r.C,r.F,r.Fi,'serves',1,'recipe',+r.fl||0];
@@ -520,7 +520,7 @@ function slotRow(di,sl,W){const k=di+'|'+sl,v=W.s[k],R=v&&recRef(v.r);
  :`<button class="chip" data-mpick="${k}" style="justify-self:start">+ Add</button>`}</div>`}
 function picker(k){const[di,sl]=k.split('|'),q=(ui.mq||'').trim().toLowerCase(),kf=ui.mk||'All',all=allRecs();
  const list=all.filter(r=>(kf==='All'||kindOf(r.k)===kf)&&(!q||r.name.toLowerCase().includes(q))).sort((a,b)=>byProtein(a,b,kindOf(a.k),kindOf(b.k),a.name,b.name)),shown=list.slice(0,60);
- return `<div class="card pk"><b>${dayLab(+di)} ${sl.toLowerCase()}</b><div class="row" style="margin-top:6px"><div class="f w"><label for="mq">Search recipes</label><input id="mq" value="${esc(ui.mq||'')}" placeholder="e.g. chicken, slow-cooker, curry" autocomplete="off"></div><button class="btn q" data-mcancel="1">Cancel</button></div>
+ return `<div class="card pk"><b>${dayLab(+di)} ${sl.toLowerCase()}</b><div class="row" style="margin-top:6px"><div class="f w"><label for="mq">Search recipes</label><input type="search" enterkeyhint="search" id="mq" value="${esc(ui.mq||'')}" placeholder="e.g. chicken, slow-cooker, curry" autocomplete="off"></div><button class="btn q" data-mcancel="1">Cancel</button></div>
  <div class="chips">${['All',...(recipes.length?['My recipes']:[]),...KINDS].map(x=>`<button class="chip" data-mk="${x}" aria-pressed="${kf===x}">${x}</button>`).join('')}</div>
  <div class="pl">${shown.map((r,i)=>`${i===0||kindOf(shown[i-1].k)!==kindOf(r.k)?`<p class="grp" style="margin:8px 0 2px">${esc(kindOf(r.k))}</p>`:''}<button class="pick" data-mset="${esc(r.ref)}">${esc(r.name)}<small>${esc(r.sub)}${r.sub?' · ':''}${Math.round(r.m[0])} kcal · P ${r1(r.m[1])} · C ${r1(r.m[2])} · F ${r1(r.m[3])} a serve</small></button>`).join('')||'<p class="note">No recipes match.</p>'}</div>
  ${list.length>shown.length?`<p class="note">Showing 60 of ${list.length}. Type to narrow it down.</p>`:''}</div>`}
@@ -536,7 +536,7 @@ function vMealWeek(){const w=pw(),W=wkGet(w),n=Object.keys(W.s||{}).length;
 function vRecipes(){const q=(ui.rq||'').trim().toLowerCase(),kf=ui.rk||'All',w=pw();
  const list=RB.filter(r=>(kf==='All'||kindOf(r.k)===kf)&&(!q||(r.t+' '+r.c+' '+r.pl.join(' ')).toLowerCase().includes(q))).sort((a,b)=>byProtein(a,b,kindOf(a.k),kindOf(b.k),a.t,b.t)),cnt={};list.forEach(r=>{const g=kindOf(r.k);cnt[g]=(cnt[g]||0)+1});
  return `<h2>Recipe book</h2><p class="note" style="margin-top:-4px">${RB.length} low-FODMAP, low-carb recipes. Macros are per serve, from the Australian Food Composition Database (AFCD).</p>
- <div class="card"><div class="f"><label for="rbq">Search</label><input id="rbq" value="${esc(ui.rq||'')}" placeholder="e.g. slow-cooker, lamb, curry" autocomplete="off"></div>
+ <div class="card"><div class="f"><label for="rbq">Search</label><input type="search" enterkeyhint="search" id="rbq" value="${esc(ui.rq||'')}" placeholder="e.g. slow-cooker, lamb, curry" autocomplete="off"></div>
  <div class="chips">${['All',...KINDS].map(x=>`<button class="chip" data-rbk="${x}" aria-pressed="${kf===x}">${x}</button>`).join('')}</div></div>
  ${list.map((r,i)=>{const o=ed.rb===r.id,g=kindOf(r.k),hd=i===0||kindOf(list[i-1].k)!==g?grpHead(g,cnt[g]):'';return hd+`<div class="card rbc"><button class="rbh" data-rbo="${esc(r.id)}" aria-expanded="${o}"><b>${esc(r.t)}</b><small>${esc(r.s)}</small><small>${Math.round(r.m[0])} kcal · P ${r1(r.m[1])} g · C ${r1(r.m[2])} g · F ${r1(r.m[3])} g · fibre ${r1(r.m[4])} g a serve</small></button>
  ${o?`<div class="rbb"><div class="chips">${r.pl.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}</div>
@@ -597,7 +597,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
  if(d.rbk){ui.rk=d.rbk;ed={};render();return}
  if(d.rbo){ed=ed.rb===d.rbo?{}:{rb:d.rbo};render();return}
  if(d.rbadd){const di=+(ui.rbd??0),sl=ui.rbs||'Dinner',W=wkSet(w);W.s[di+'|'+sl]={r:'rb:'+d.rbadd,n:W.ppl||1};saveMp();offerUndo(`Added to ${nice(add(w,di))} ${sl.toLowerCase()}`,null);render();return}
- if(d.rblog){const r=RBI[d.rblog];if(!r)return;offerUndo(`1 serve logged to ${sel===today?'today':nice(sel)}`,null);mut(x=>logFood(x,SLOTMEAL[ui.rbs||'Dinner'],r.t,1,true));return}
+ if(d.rblog){const r=RBI[d.rblog];if(!r)return;ui.rq='';offerUndo(`1 serve logged to ${sel===today?'today':nice(sel)}`,null);mut(x=>logFood(x,SLOTMEAL[ui.rbs||'Dinner'],r.t,1,true));return}
  if(d.sst2){const s=d.sst2;shop.stores=shop.stores.includes(s)?shop.stores.filter(x=>x!==s):[...shop.stores,s];saveShop();render();return}
  if(d.saddst){const n=(val('nst')||'').trim();if(!n){flash('Type the store name first.');return}if(![...STORES,...shop.custom].some(s=>s.toLowerCase()===n.toLowerCase()))shop.custom=[...(shop.custom||[]),n];if(!shop.stores.includes(n))shop.stores=[...shop.stores,n];saveShop();render();return}
  if(d.xadd){const n=(val('xn')||'').trim(),q=(val('xq')||'').trim();if(!n){flash('Type the item first.');return}const W=wkSet(w);W.extra.push({n:n.slice(0,60),q:q.slice(0,20)});saveMp();render();setTimeout(()=>document.getElementById('xn')?.focus(),0);return}
@@ -615,7 +615,7 @@ app.addEventListener('change',e=>{const t=e.target,ds=t.dataset,w=pw();
  if(t.id==='rbd'){ui.rbd=+t.value;saveUi();return}
  if(t.id==='rbs'){ui.rbs=t.value;saveUi();return}
  if(t.id==='pwm'){shop.meals=t.checked;saveShop();render();return}});
-app.addEventListener('input',e=>{const t=e.target;if(t.id==='mq'){ui.mq=t.value;render();return}if(t.id==='rbq'){ui.rq=t.value;ed={};render();return}});
+app.addEventListener('input',e=>{const t=e.target;if(t.id==='mq'){ui.mq=t.value;keepEl=t;render();return}if(t.id==='rbq'){ui.rq=t.value;ed={};keepEl=t;render();return}});
 // ---- recipe cards, opened from anywhere a recipe name shows ----
 let rcard=null;
 function cardRef(name){const r=RB.find(x=>x.t===name);if(r)return 'rb:'+r.id;const m=MIX.find(x=>x.name===name);if(m)return 'mx:'+m.id;const y=recipes.find(x=>x.name===name);return y?'my:'+y.name:null}
@@ -813,7 +813,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='12 Dec 2026 (2)';
+const APP_VERSION='12 Dec 2026 (3)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1238,7 +1238,7 @@ function vEat(){const es=ESEGS.some(z=>z[0]===ui.es)?ui.es:'week';
  if(es==='plans')return seg+vFood();
  ui.pv=es==='rec'?'recipes':es==='shop'?'shop':'week';
  return seg+(es==='rec'?vRecipes2():es==='shop'?vShop2():vMealWeek2())}
-app.addEventListener('click',e=>{const t=e.target.closest('[data-es]');if(!t)return;ui.es=t.dataset.es;saveUi();render();window.scrollTo(0,0)});
+app.addEventListener('click',e=>{const t=e.target.closest('[data-es]');if(!t)return;ui.es=t.dataset.es;ui.eq='';ui.rq='';ui.mq='';saveUi();render();window.scrollTo(0,0)});
 // ---- Today, trimmed ----
 function vToday2(){const t=totals(sel),T=tgt(sel),x=day(sel),fl=fluids(sel),M=mealState(),fib=S.sex==='f'?25:30;
  const fold=(key,name,sum,body)=>`<details class="fold" data-fold="${key}" ${FOLD.has(key)?'open':''}><summary>${name}<small>${sum}</small><span class="car" aria-hidden="true">▾</span></summary>${body}</details>`;
@@ -1366,14 +1366,14 @@ function eqResults(q){q=String(q||'').trim().toLowerCase();if(q.length<2)return 
  ${fds.map(f=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(f[0])}<small>${esc(f[1])} · ${Math.round(f[2])} kcal · P ${r1(f[3])} g</small></span><button class="chip" data-eqadd="${esc(f[0])}">+ Add</button></div>`).join('')}</div>`}
 function vEat(){const es=ESEGS.some(z=>z[0]===ui.es)?ui.es:'week';
  const seg=`<div class="seg eseg noprint" role="group" aria-label="Eat section">${ESEGS.map(([k,l])=>`<button class="chip" data-es="${k}" aria-pressed="${es===k}">${l}</button>`).join('')}</div>
- <div class="esearch noprint"><label class="sr" for="eq">Search foods and recipes</label><input id="eq" type="search" placeholder="Search foods and recipes" autocomplete="off" value="${esc(ui.eq||'')}"><div id="eqr">${eqResults(ui.eq)}</div></div>`;
+ <div class="esearch noprint"><label class="sr" for="eq">Search foods and recipes</label><input id="eq" type="search" enterkeyhint="search" placeholder="Search foods and recipes" autocomplete="off" value="${esc(ui.eq||'')}"><div id="eqr">${eqResults(ui.eq)}</div></div>`;
  if(es==='plans')return seg+vFood();
  ui.pv=es==='rec'?'recipes':es==='shop'?'shop':'week';
  return seg+(es==='rec'?vRecipes2():es==='shop'?vShop2():vMealWeek2())}
 app.addEventListener('input',e=>{if(e.target.id!=='eq')return;ui.eq=e.target.value;const r=document.getElementById('eqr');if(r)r.innerHTML=eqResults(ui.eq)});
 app.addEventListener('click',e=>{const t=e.target.closest('[data-eqadd],[data-eqrec]');if(!t)return;
- if(t.dataset.eqadd){SH={mode:'add',meal:nextMeal(),q:''};fdAnim=true;fdPick(t.dataset.eqadd);fdAnim=false;return}
- const r=RBI[t.dataset.eqrec];if(!r)return;ui.es='rec';ui.eq='';ui.rq=r.t;ed={rb:r.id};saveUi();render();setTimeout(()=>document.querySelector('[data-rbo="'+r.id+'"]')?.scrollIntoView({block:'start'}),60)});
+ if(t.dataset.eqadd){ui.eq='';saveUi();SH={mode:'add',meal:nextMeal(),q:''};fdAnim=true;fdPick(t.dataset.eqadd);fdAnim=false;return}
+ const r=RBI[t.dataset.eqrec];if(!r)return;ui.es='rec';ui.eq='';ui.rq='';ed={rb:r.id};saveUi();render();setTimeout(()=>document.querySelector('[data-rbo="'+r.id+'"]')?.scrollIntoView({block:'start'}),60)});
 // ---- Settings in folds ----
 function setFolds(h){const parts=h.split(/(?=<h2[\s>])/);const head=parts[0].startsWith('<h2')?'':parts.shift();
  return `<div class="row" style="margin:0 0 12px"><button class="btn q" data-bknow="1">Back up now</button><a class="btn q" href="#safety">Health and safety</a></div>`+head+parts.map(p=>{const m=p.match(/^<h2[^>]*>([\s\S]*?)<\/h2>/);if(!m)return p;const t=m[1].replace(/<[^>]+>/g,'').trim(),k='set-'+t.toLowerCase().replace(/[^a-z]+/g,'-');
@@ -1416,7 +1416,7 @@ function recBody(r,w){return `<div class="rbb"><div class="chips">${r.pl.map(p=>
 function vRecipes2(){if(rbe)return rbEditor();if(rec)return recipesCard();const q=(ui.rq||'').trim().toLowerCase(),kf=ui.rk||'All',w=pw(),cv=ui.rv==='c',GK=cv?CUISINES:KINDS,gOf=r=>cv?cuOf(r):kindOf(r.k);
  const list=RB.filter(r=>(kf==='All'||gOf(r)===kf)&&(!q||(r.t+' '+r.c+' '+r.pl.join(' ')+' '+cuOf(r)).toLowerCase().includes(q))).sort((a,b)=>cv?a.t.localeCompare(b.t):byProtein(a,b,kindOf(a.k),kindOf(b.k),a.t,b.t));
  const by={};list.forEach(r=>{const g=gOf(r);(by[g]=by[g]||[]).push(r)});const gs=[...GK,...Object.keys(by).filter(g=>!GK.includes(g))].filter(g=>by[g]);
- return recipesCard()+`<h2>Recipe book</h2><div class="card rsrch"><div class="f" style="margin:0"><label for="rbq">Search</label><input id="rbq" value="${esc(ui.rq||'')}" placeholder="e.g. slow-cooker, lamb, curry" autocomplete="off"></div></div><div class="seg rview" role="group" aria-label="Browse recipes"><button class="chip" data-rview="p" aria-pressed="${!cv}">By protein</button><button class="chip" data-rview="c" aria-pressed="${cv}">By cuisine</button></div><div class="chips rfil">${['All',...GK].map(x=>`<button class="chip" data-rbk="${esc(x)}" aria-pressed="${kf===x}">${esc(cv?cuShort(x):x)}</button>`).join('')}</div>
+ return recipesCard()+`<h2>Recipe book</h2><div class="card rsrch"><div class="f" style="margin:0"><label for="rbq">Search</label><input type="search" enterkeyhint="search" id="rbq" value="${esc(ui.rq||'')}" placeholder="e.g. slow-cooker, lamb, curry" autocomplete="off"></div></div><div class="seg rview" role="group" aria-label="Browse recipes"><button class="chip" data-rview="p" aria-pressed="${!cv}">By protein</button><button class="chip" data-rview="c" aria-pressed="${cv}">By cuisine</button></div><div class="chips rfil">${['All',...GK].map(x=>`<button class="chip" data-rbk="${esc(x)}" aria-pressed="${kf===x}">${esc(cv?cuShort(x):x)}</button>`).join('')}</div>
  ${q?`<p class="note">Showing recipes matching “${esc(ui.rq)}”. <button class="chip" data-rqclr="1">Show all</button></p>`:''}
  ${gs.map(g=>{const op=q||kf!=='All'||sOpen('rg'+g)||by[g].some(r=>ed.rb===r.id);return `<div class="card rgrp"><button class="rgh" data-sopen="rg${esc(g)}" aria-expanded="${!!op}"><b>${esc(g)}</b><small>${by[g].length} recipe${by[g].length>1?'s':''} ${op?'▾':'›'}</small></button>
   ${op?by[g].map(r=>{const o=ed.rb===r.id;return `<div class="rrow${o?' on':''}"><button class="rrb" data-rbo="${esc(r.id)}" aria-expanded="${o}"><span>${esc(r.t)}</span><small>${Math.round(r.m[0])} kcal · P ${Math.round(r.m[1])}</small></button>${o?`<p class="note" style="margin:0 0 6px">${esc(r.s)}${rbx[r.id]?' · <b>Edited by you</b>':''}</p>`+(ownerOn?`<button class="btn q" data-rbedit="${esc(r.id)}" style="margin:0 0 8px">Edit recipe</button>`:'')+recBody(r,w):''}</div>`}).join(''):''}</div>`}).join('')||'<div class="card"><p class="note" style="margin:0">No recipes match.</p></div>'}
@@ -1697,12 +1697,23 @@ function vFeedback(){const AR=['General','Today','Food','Training','Body','Setti
  ${owner?`<h2>From your testers (${all.length})</h2><div class="card">${all.map(f=>`<div class="fbi">${esc(f.text)}<small>${esc(f.who)} · ${esc(f.area)} · ${new Date(f.at).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</small></div>`).join('')||'<p class="note" style="margin:0">Nothing yet.</p>'}</div>`:''}`}
 const OLD_LINKS=['U5bqaeyVFgLEWnhDNp4PZF','H17Ubmej1mRAmzk3qeewrJ'];
 function dropOldLinks(){const L=S.links||[];if(!L.some(l=>OLD_LINKS.some(o=>String(l.u||'').includes(o))))return;S={...S,links:L.filter(l=>!OLD_LINKS.some(o=>String(l.u||'').includes(o)))};saveDoc('settings',S)}
-function render(){dropOldLinks();autoSess();const v=view(),a=document.activeElement?.id;let body;
+// While someone types in a search box, rebuild the page around that box but keep the box itself,
+// so the iPhone keyboard keeps its place and holding backspace keeps deleting.
+let keepEl=null;
+function keepPut(html,keep){const t=document.createElement('div');t.innerHTML=html;const nk=keep.id&&t.querySelector('#'+CSS.escape(keep.id));if(!nk||nk.tagName!==keep.tagName)return false;
+ const pn=[],po=[];for(let n=nk;n!==t;n=n.parentNode)pn.unshift(n);for(let n=keep;n!==app;n=n.parentNode){if(!n)return false;po.unshift(n)}
+ if(pn.length!==po.length||pn.some((n,i)=>n.tagName!==po[i].tagName))return false;
+ pn.forEach((nn,i)=>{const on=po[i],P=i?po[i-1]:app,Q=i?pn[i-1]:t;
+  if(on!==keep){[...on.attributes].forEach(x=>{if(!nn.hasAttribute(x.name))on.removeAttribute(x.name)});[...nn.attributes].forEach(x=>{if(on.getAttribute(x.name)!==x.value)on.setAttribute(x.name,x.value)})}
+  [...P.childNodes].forEach(c=>{if(c!==on)c.remove()});let before=true;[...Q.childNodes].forEach(c=>{if(c===nn){before=false;return}if(before)P.insertBefore(c,on);else P.appendChild(c)})});
+ return true}
+function render(){dropOldLinks();autoSess();const v=view(),a=document.activeElement?.id,kp=keepEl;keepEl=null;let body;
  if(state==='loading')body=`<div class="card" style="margin-top:16px"><p class="note" style="margin:0">Loading your tracker…</p></div>`;
  else if(v==='safety')body=vSafety();else if(firstRun()||v==='setup')body=firstRun()?vSetup():setFolds(vSetup());else if(v==='feedback')body=vFeedback();else if(v==='more')body=vMore();
  else body=v==='eat'?vEat():v==='training'?vTraining():v==='week'?vWeek():v==='body'?vBody2()+hkTrends():vToday2();
- app.dataset.v=v;app.innerHTML=hero(v)+`<div class="wrap">${status()}${body}${firstRun()?'':foot()}</div>`+cardHtml()+sheetHtml()+(undo?`<div class="toast" role="status"><span>${esc(undo.msg)}</span>${undo.fn?'<button id="undo">Undo</button>':''}</div>`:'');
- document.documentElement.classList.toggle('fdlock',!!SH);if(v==='body'&&state!=='loading')chart();if(a&&a!=='addset'){const el=document.getElementById(a);if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')){el.focus();try{const n=el.value.length;el.setSelectionRange?.(n,n)}catch(e){}}}}
+ app.dataset.v=v;const html=hero(v)+`<div class="wrap">${status()}${body}${firstRun()?'':foot()}</div>`+cardHtml()+sheetHtml()+(undo?`<div class="toast" role="status"><span>${esc(undo.msg)}</span>${undo.fn?'<button id="undo">Undo</button>':''}</div>`:'');
+ const kept=kp&&kp.isConnected&&document.activeElement===kp&&keepPut(html,kp);if(!kept)app.innerHTML=html;
+ document.documentElement.classList.toggle('fdlock',!!SH);if(v==='body'&&state!=='loading')chart();if(!kept&&a&&a!=='addset'){const el=document.getElementById(a);if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')){el.focus();try{const n=el.value.length;el.setSelectionRange?.(n,n)}catch(e){}}}}
 // ---- events ----
 const val=id=>document.getElementById(id)?.value;
 const flash=m=>{warn=m;render();warn=''};
@@ -1874,7 +1885,7 @@ function rbRow(x,i){const a=x.key&&AFI[x.key],mf=[['kcal','kcal'],['P','P'],['C'
  return `<div class="rbr${x.chk?' rbchk':''}"><div class="row" style="align-items:flex-end"><div class="f w"><label for="rbnm${i}">Ingredient</label><input id="rbnm${i}" data-rbnm="${i}" value="${esc(x.nm)}"></div><div class="f" style="max-width:96px"><label for="rbg${i}">Grams</label><input id="rbg${i}" data-rbg="${i}" type="number" inputmode="decimal" step="any" min="0" value="${x.g??''}"></div><button class="x" data-rbx="${i}" aria-label="Remove ingredient">×</button></div>
  <div class="chips" style="margin-top:6px">${x.man?`<span class="tag">Typed values per 100 g</span>`:`<button class="chip" data-rbq="${i}">${a?'AFCD: '+esc(a[1]):'Pick AFCD food'} ▾</button>`}${x.chk&&(a||x.man)?`<button class="chip" data-rbok="${i}">✓ Looks right</button>`:''}</div>
  ${x.man?`<div class="row" style="margin-top:6px">${mf.map(([q,l])=>`<div class="f"><label for="rbm${i}${q}">${l}</label><input id="rbm${i}${q}" data-rbm="${i}|${q}" type="number" inputmode="decimal" step="any" min="0" value="${x.man[q]??''}"></div>`).join('')}</div>`:''}
- ${rbe.q===i?`<div class="rbsr"><div class="row"><div class="f w"><label for="rbqs">Search AFCD</label><input id="rbqs" value="${esc(rbe.qs)}" placeholder="e.g. chicken thigh" autocomplete="off"></div><button class="btn q" data-rbman="${i}">Type values</button></div><div id="rbqr">${rbSearch(rbe.qs)}</div></div>`:''}</div>`}
+ ${rbe.q===i?`<div class="rbsr"><div class="row"><div class="f w"><label for="rbqs">Search AFCD</label><input type="search" enterkeyhint="search" id="rbqs" value="${esc(rbe.qs)}" placeholder="e.g. chicken thigh" autocomplete="off"></div><button class="btn q" data-rbman="${i}">Type values</button></div><div id="rbqr">${rbSearch(rbe.qs)}</div></div>`:''}</div>`}
 function rbEditor(){const E=rbe,gs=[...new Set(E.rows.map(x=>x.grp))],ks=[...new Set([...KOPTS,E.k])];
  return `<div class="row" style="justify-content:space-between;align-items:center;margin:14px 0 4px"><h2 style="margin:0">Edit recipe</h2><span class="tag" style="background:#FFF4DB;color:#8A5A00">Owner mode</span></div>
  <div class="card"><div class="f"><label for="rbt">Recipe name</label><input id="rbt" value="${esc(E.t)}"></div><div class="row" style="margin-top:8px"><div class="f"><label for="rbk">Protein group</label><select id="rbk">${ks.map(k=>opt(k,E.k)).join('')}</select></div><div class="f"><label for="rbn">Serves</label><input id="rbn" type="number" inputmode="numeric" min="1" value="${esc(E.n)}"></div></div></div>
@@ -1988,7 +1999,7 @@ const mealChips=cur=>`<div class="fdchips" role="group" aria-label="Meal">${[...
 function fdPlanned(meal,food){const it=dayPlan(sel).find(p=>p[0]===meal&&p[1]===food);return it?it[2]:null}
 function fdExisting(meal,food){return day(sel).food.findIndex(e=>!e.drk&&e.meal===meal&&e.food===food)}
 function sheetBody(){const s=SH;
- if(s.mode==='add')return `<label class="sr" for="fdq">Search foods and recipes</label><input id="fdq" class="fdsrch" type="search" placeholder="Search foods and recipes" autocomplete="off" value="${esc(s.q||'')}">${mealChips(s.meal)}<div id="fdl">${fdList(s.q)}</div>`;
+ if(s.mode==='add')return `<label class="sr" for="fdq">Search foods and recipes</label><input id="fdq" class="fdsrch" type="search" enterkeyhint="search" placeholder="Search foods and recipes" autocomplete="off" value="${esc(s.q||'')}">${mealChips(s.meal)}<div id="fdl">${fdList(s.q)}</div>`;
  const f=findFood(s.food);if(!f)return '<p class="note">That food is no longer in your list.</p>';
  const v=foodRow({food:s.food,amt:+s.amt||0}),u=f[7],ex=s.mode==='edit'?s.i:fdExisting(s.meal,s.food),pa=fdPlanned(s.meal,s.food);
  const q=u==='serves'?[0.5,1,1.5,2]:u==='g'||u==='ml'?(f[8]<=20?[5,10,15,20,30]:[50,100,150,200,250]):[1,2,3,4];
@@ -2037,7 +2048,12 @@ app.addEventListener('click',e=>{const t=e.target.closest('button,[data-fdx]');i
 app.addEventListener('input',e=>{if(e.target.id==='fdq'){SH.q=e.target.value;const l=document.getElementById('fdl');if(l)l.innerHTML=fdList(SH.q);return}
  if(e.target.id==='fda'&&SH){SH.amt=e.target.value;const v=foodRow({food:SH.food,amt:num(e.target.value)||0});if(!v)return;[['fdlk',Math.round(v.kcal)],['fdlp',r1(v.P)],['fdlc',r1(v.C)],['fdlf',r1(v.F)]].forEach(([i,n])=>{const el=document.getElementById(i);if(el)el.textContent=n})}});
 document.addEventListener('keydown',e=>{if(!SH)return;if(e.key==='Escape'){SH=null;render()}else if(e.key==='Enter'&&e.target.id==='fda'){e.preventDefault();document.getElementById('fdgo')?.click()}});
-window.addEventListener('hashchange',()=>{if(SH){SH=null;render()}});
+window.addEventListener('hashchange',()=>{const q=ui.eq||ui.rq||ui.mq;ui.eq='';ui.rq='';ui.mq='';if(q)saveUi();if(SH||q){SH=null;render()}});
+// searches are finished once the app is put away: clear them when it comes back after 5 minutes or more
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hidAt=Date.now();return}
+ if(hidAt&&Date.now()-hidAt>=300000&&(ui.eq||ui.rq||ui.mq||SH?.q)){ui.eq='';ui.rq='';ui.mq='';if(SH)SH.q='';saveUi();render()}hidAt=0});
+// the keyboard's Search key just puts the keyboard away
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.type==='search'){e.preventDefault();e.target.blur()}});
 
 function hero(v){const fr=firstRun(),sp=fr||v==='setup'||v==='feedback'||v==='safety'||v==='more'||v==='eat';
  const H={setup:['Settings','Your details, targets and quick drinks'],eat:['Eat','Weekly meals, day plans, recipes and your shopping list'],safety:['Health and safety','Please read this before you start'],feedback:['Feedback','Tell the app owner what works and what doesn\'t'],more:['More','Settings, help and feedback']},h=fr?['Welcome','Set up your tracker to get started']:H[v]||['',''];
