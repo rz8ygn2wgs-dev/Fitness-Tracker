@@ -346,7 +346,8 @@ const EXG=[["Legs",["Bodyweight squat","Reverse lunge (each leg)","Glute bridge"
 ["Shoulders",["Pike push-up","Overhead barbell press","Seated dumbbell shoulder press","Arnold press","Lateral raise","Cable lateral raise","Rear delt fly","Face pull","Upright row","Shoulder shrug"]],
 ["Back",["Inverted row","Pull-up","Chin-up","Lat pulldown","Cable lat pullover","Straight-arm pulldown","High row","Standing iso-lateral row","Seated cable row","Barbell row","One-arm dumbbell row","T-bar row","Rack pull"]],
 ["Arms",["Barbell curl","Dumbbell curl","Hammer curl","Preacher curl","Machine hammer preacher curl","Bayesian curl","Cable curl","Close-grip supinated pulldown curl","Triceps pushdown","V-bar triceps extension","Overhead triceps extension","Unilateral Katana extension","Skull crusher","Close-grip bench press","Smith machine JM press"]],
-["Core",["Plank (seconds)","Dead bug (each side)","Plank","Side plank","Hanging leg raise","Cable crunch","Ab wheel","Dead bug","Pallof press","Russian twist","Cable oblique twist","45-degree back extension side bend","Farmer's carry"]]];
+["Core",["Plank (seconds)","Dead bug (each side)","Plank","Side plank","Hanging leg raise","Cable crunch","Ab wheel","Dead bug","Pallof press","Russian twist","Cable oblique twist","45-degree back extension side bend","Farmer's carry"]],
+["Kettlebell",["Kettlebell swing","One-arm kettlebell swing","Kettlebell deadlift","Kettlebell suitcase deadlift","Kettlebell single-leg RDL","Kettlebell goblet squat","Kettlebell front-rack squat","Kettlebell reverse lunge","Kettlebell split squat","Kettlebell step-up","Kettlebell clean","Kettlebell floor press","Kettlebell overhead press","Kettlebell push press","Kettlebell one-arm row","Kettlebell gorilla row","Kettlebell high pull","Kettlebell halo","Kettlebell curl","Kettlebell overhead triceps extension","Kettlebell calf raise","Kettlebell farmer's carry (seconds)","Kettlebell suitcase carry (seconds)","Turkish get-up"]]];
 const SESS=["Upper","Lower","Full body","Cardio","Class","PT session","Other"];
 const MEALS=["Breakfast","Morning snack","Lunch","Afternoon snack","Before training","After training","Dinner","Evening snack","Other"];
 // activity: [default min, incline %, speed km/h, MET if no speed]. METs from the 2024 Adult Compendium (Herrmann 2024): stationary bike general 01200, rowing moderate 02071, elliptical moderate 02048, stair treadmill 02065, freestyle laps 18240, RPM/Spin class 01270.
@@ -706,7 +707,15 @@ const PRESETS=[{name:'Bodyweight full body',ready:1,ex:[
  <br><b>Make it harder when</b> you can do the top of the range for all 3 sets: add reps (up to 15–20), slow the lowering to 3 seconds, or move to a harder version (incline → floor → feet-up push-ups; squat → split squat; glute bridge → single-leg; plank → longer hold).
  <br><b>Make it easier:</b> push-ups with hands on a bench or wall, inverted rows with feet closer to the bar or table, shorter planks.
  <br><b>Inverted row:</b> lie under a sturdy table or a low bar, grip the edge and pull your chest up to it. A towel looped round a closed door also works.
- <br><span class="note">Based on the American College of Sports Medicine progression models (novices: 8–12 rep loads, 2–3 days a week, mostly multi-joint exercises) and Australia's Physical Activity Guidelines (muscle strengthening on at least 2 days a week). Check with your doctor or exercise physiologist before starting if you have an injury or health condition.</span>`}];
+ <br><span class="note">Based on the American College of Sports Medicine progression models (novices: 8–12 rep loads, 2–3 days a week, mostly multi-joint exercises) and Australia's Physical Activity Guidelines (muscle strengthening on at least 2 days a week). Check with your doctor or exercise physiologist before starting if you have an injury or health condition.</span>`},
+ {name:'Kettlebell full body',ready:1,ex:[
+ ['Kettlebell goblet squat',10,[8,12]],['Kettlebell deadlift',10,[8,12]],['Kettlebell floor press',10,[8,12]],['Kettlebell one-arm row',10,[8,12]],['Kettlebell swing',15,[10,20]],['Kettlebell reverse lunge',8,[6,10]],['Kettlebell halo',8,[6,10]],['Kettlebell suitcase carry (seconds)',30,[20,40]]
+].map(([name,reps,range])=>({name,range,wt:true,sets:[0,1,2].map(()=>({kg:null,reps}))})),
+ note:`<b>How to run it:</b> 2–3 times a week on non-consecutive days. Do 3 sets of each, resting 60–90 seconds, and stop each set with 1–3 good reps in the tank. Rows, presses, lunges and carries are done on each side.
+ <br><b>Picking a bell:</b> many people start around 8–12 kg for presses and halos and 12–20 kg for squats, deadlifts, swings and rows. Use the lightest bell that makes the last reps hard with clean form.
+ <br><b>Make it harder when</b> you hit the top of the rep range on all 3 sets: add reps, then move up a bell (usually 4 kg). Swings: learn the hinge with the kettlebell deadlift first.
+ <br><b>Make it easier:</b> lighter bell, fewer reps, or squat and deadlift to a box.
+ <br><span class="note">Built on the same principles as the other programs (ACSM resistance training guidance: each muscle 2–3 times a week, progress the load). In trials, kettlebell training improved strength and body composition, matching bodyweight training in obese adults (Govindasamy 2024) and raising muscle mass and grip strength in older women with low muscle mass (Chen 2018). Kettlebell research is still smaller and lower quality than for barbell and machine training (Meigh 2019 review). Check with your doctor or exercise physiologist before starting if you have an injury or health condition.</span>`}];
 const allProgs=()=>[...programs,...PRESETS.filter(p=>!programs.some(q=>q.name===p.name))];
 function autoSess(){const x=day(sel);if(x.session||!programs.length||!isTrain(sel)||ui.sessPick===sel)return;
  const w0=mon(sel),done=new Set(Object.keys(DAYS).filter(k=>k>=w0&&k<sel&&DAYS[k].session).map(k=>DAYS[k].session));let p=programs.find(q=>!done.has(q.name));
@@ -862,7 +871,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='12 Dec 2026 (8)';
+const APP_VERSION='12 Dec 2026 (9)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -957,8 +966,8 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(!b)r
 const RANGES=[[5,8],[6,10],[8,12],[10,15],[12,20]];
 const rangeOf=pe=>Array.isArray(pe?.range)?pe.range:[8,12];
 const LOWER=/squat|deadlift|rdl|leg press|hip thrust|glute|lunge|calf|hack|step.?up/i;
-const STEPS=[1,1.25,2,2.5,5,10];
-const guessStep=n=>/calf/i.test(n)?10:/smith|barbell|rdl|deadlift|leg press|glute|hip thrust|hack/i.test(n)?5:LOWER.test(n)&&!/dumbbell|bulgarian|split|lunge/i.test(n)?5:2.5;
+const STEPS=[1,1.25,2,2.5,4,5,10];
+const guessStep=n=>/kettlebell|turkish/i.test(n)?4:/calf/i.test(n)?10:/smith|barbell|rdl|deadlift|leg press|glute|hip thrust|hack/i.test(n)?5:LOWER.test(n)&&!/dumbbell|bulgarian|split|lunge/i.test(n)?5:2.5;
 const stepFor=pe=>+pe?.step||guessStep(pe?.name||'');
 const incFor=ex=>guessStep(ex);
 const fmtKg=v=>String(Math.round(v*100)/100);
@@ -1181,6 +1190,12 @@ function vRecomp(){const N=[4,8,12].includes(ui.rw)?ui.rw:8,D=rcData(N),{T,f1}=D
 // ======== 2 Dec: Session layout, alternatives, program builder, Eat tab, trimmed Today ========
 // ---- exercise alternatives: same muscles, different kit ----
 const ALT_GROUPS=[
+ [/kettlebell.*(squat|lunge|step)/i,['Kettlebell goblet squat','Kettlebell reverse lunge','Kettlebell split squat','Kettlebell step-up','Kettlebell front-rack squat']],
+ [/kettlebell.*(deadlift|rdl|swing|clean)/i,['Kettlebell deadlift','Kettlebell swing','Kettlebell single-leg RDL','Kettlebell suitcase deadlift','One-arm kettlebell swing']],
+ [/kettlebell.*press/i,['Kettlebell floor press','Kettlebell overhead press','Kettlebell push press','Push-up']],
+ [/kettlebell.*(row|high pull)/i,['Kettlebell one-arm row','Kettlebell gorilla row','Kettlebell high pull','Inverted row']],
+ [/kettlebell.*(curl|triceps|halo)/i,['Kettlebell curl','Kettlebell overhead triceps extension','Kettlebell halo']],
+ [/kettlebell.*carry|turkish/i,["Kettlebell suitcase carry (seconds)","Kettlebell farmer's carry (seconds)",'Turkish get-up','Plank (seconds)','Dead bug']],
  [/calf/i,['Standing calf raise','Seated calf raise','Leg press calf raise','Single-leg calf raise']],
  [/leg curl|hamstring curl|nordic/i,['Seated hamstring curl','Lying leg curl','Nordic curl (assisted)']],
  [/leg extension|sissy|spanish squat/i,['Leg extension','Spanish squat','Sissy squat']],
@@ -1212,7 +1227,7 @@ function progSelect(cur){const progN=programs.map(p=>p.name).filter(nm=>!SESS.in
 function sessTop(prog,cur,x){if(ed.prog)return '';return trainSum(x)+sessTop1(prog,cur,x)}
 function sessTop1(prog,cur,x){
  const head0=`<div class="card sesst"><div class="sthd"><label for="ss">Program</label>${cur==='Cardio'?'':`<button class="potg" data-potog="1" aria-pressed="${poOn()}" aria-label="Progressive overload ${poOn()?'on':'off'}"><span>Progressive overload</span><i>${poOn()?'On':'Off'}</i></button>`}</div>${progSelect(cur)}
- ${cur==='Cardio'?'':`<div class="chips" style="margin-top:8px">${prog?'<button class="chip" id="pedit">Edit program</button>':''}<button class="chip" data-pbopen="1">Build me a program</button>${prog?'':'<button class="chip" data-usebw="1">Try the Bodyweight full body program</button>'}</div>`}</div>`;
+ ${cur==='Cardio'?'':`<div class="chips" style="margin-top:8px">${prog?'<button class="chip" id="pedit">Edit program</button>':''}<button class="chip" data-pbopen="1">Build me a program</button>${prog?'':'<button class="chip" data-usebw="1">Try the Bodyweight full body program</button><button class="chip" data-usebw="kb">Try the Kettlebell full body program</button>'}</div>`}</div>`;
  // 12 Dec 2026 (7): with a program picked, the program tools fold away behind Change so Train opens on the session
  const head=prog&&!ui.pb&&!ed.prog&&cur!=='Cardio'?`<details class="card ptools" data-ptools="1"${ui.ptOpen?' open':''}><summary><span><small>Program</small><b>${esc(cur)}</b></span><span class="go">Change</span></summary>${head0.replace('<div class="card sesst">','<div class="sesst">')}</details>`:head0;
  if(ui.pb)return head+builderCard();
@@ -1259,24 +1274,26 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
 // ---- program builder (ACSM 2026 resistance training position stand) ----
 const PB_FB={gym:{knee:['Leg press','Hack squat','Leg extension'],hinge:['Romanian deadlift','Hip thrust','Seated hamstring curl'],push:['Incline dumbbell press','Machine chest press','Machine shoulder press'],pull:['Seated cable row','Lat pulldown','Chest-supported row'],acc:['Cable lateral raise','Cable curl','Triceps pushdown'],core:['Cable crunch','Standing calf raise','Dead bug']},
  db:{knee:['Goblet squat','Bulgarian split squat','Reverse lunge'],hinge:['Dumbbell RDL','Hip thrust','Glute bridge'],push:['Dumbbell floor press','Seated dumbbell press','Push-up'],pull:['One-arm dumbbell row','Dumbbell pullover','Bent-over dumbbell row'],acc:['Dumbbell lateral raise','Dumbbell curl','Overhead dumbbell extension'],core:['Dead bug','Single-leg calf raise','Plank (seconds)']},
+ kb:{knee:['Kettlebell goblet squat','Kettlebell reverse lunge','Kettlebell split squat'],hinge:['Kettlebell deadlift','Kettlebell swing','Kettlebell single-leg RDL'],push:['Kettlebell floor press','Kettlebell overhead press','Push-up'],pull:['Kettlebell one-arm row','Kettlebell gorilla row','Kettlebell high pull'],acc:['Kettlebell halo','Kettlebell curl','Kettlebell overhead triceps extension'],core:['Kettlebell suitcase carry (seconds)','Turkish get-up',"Kettlebell farmer's carry (seconds)"]},
  bw:{knee:['Split squat','Step-up','Reverse lunge'],hinge:['Single-leg RDL','Glute bridge','Single-leg glute bridge'],push:['Push-up','Pike push-up','Bench dip'],pull:['Band row','Band pulldown','Inverted row (table)'],acc:['Band lateral raise','Band curl','Bench dip'],core:['Plank (seconds)','Dead bug','Single-leg calf raise']}};
 const PB_LIB={gym:{up:['Incline dumbbell press','Seated cable row','Machine shoulder press','Lat pulldown','Cable lateral raise','Triceps pushdown','Cable curl'],lo:['Leg press','Romanian deadlift','Leg extension','Seated hamstring curl','Standing calf raise','Cable crunch','Hip thrust']},
  db:{up:['Dumbbell floor press','One-arm dumbbell row','Seated dumbbell press','Dumbbell pullover','Dumbbell lateral raise','Dumbbell curl','Overhead dumbbell extension'],lo:['Goblet squat','Dumbbell RDL','Bulgarian split squat','Hip thrust','Single-leg calf raise','Dead bug','Reverse lunge']},
+ kb:{up:['Kettlebell floor press','Kettlebell one-arm row','Kettlebell overhead press','Kettlebell gorilla row','Kettlebell halo','Kettlebell overhead triceps extension','Kettlebell curl'],lo:['Kettlebell goblet squat','Kettlebell deadlift','Kettlebell reverse lunge','Kettlebell single-leg RDL','Kettlebell calf raise','Kettlebell suitcase carry (seconds)','Kettlebell swing']},
  bw:{up:['Push-up','Band row','Pike push-up','Band pulldown','Band lateral raise','Bench dip','Band curl'],lo:['Split squat','Single-leg RDL','Glute bridge','Step-up','Single-leg calf raise','Plank (seconds)','Reverse lunge']}};
 function buildProgram(q){const L=PB_LIB[q.kit]||PB_LIB.gym,per=q.time<=30?4:q.time<=45?5:6,sets0=q.exp==='new'?2:3;
  const rng=(i)=>q.goal==='strength'?(i<2?[5,8]:[8,12]):q.goal==='health'?[10,15]:i<2?[6,10]:[8,12];
- const mk=(name,arr,dk)=>({name,ex:arr.slice(0,per).map((e,i)=>{const opts=[e,...altsFor(e)],j=(q.sw[dk+'|'+i]||0)%opts.length;return{n:opts[j],sets:sets0+(q.goal!=='health'&&i<2&&q.exp!=='new'?1:0),range:rng(i)}})});
+ const mk=(name,arr,dk)=>({name,ex:arr.slice(0,per).map((e,i)=>{const opts=[e,...altsFor(e)],j=(q.sw[dk+'|'+i]||0)%opts.length;return{n:opts[j],sets:sets0+(q.goal!=='health'&&i<2&&q.exp!=='new'?1:0),range:/\(seconds\)/.test(opts[j])?[20,40]:rng(i)}})});
  let days=[];const U=L.up,Lo=L.lo;
  if(q.days<=3){const F=PB_FB[q.kit]||PB_FB.gym;days=[...Array(q.days)].map((_,i)=>mk('Full body '+'ABC'[i],[F.knee[i],F.push[i],F.hinge[i],F.pull[i],F.acc[i],F.core[i]],i))}
  else{days=[mk('Upper A',U,0),mk('Lower A',Lo,1),mk('Upper B',[U[3],U[2],U[1],U[0],U[6],U[5],U[4]],2),mk('Lower B',[Lo[6],Lo[1],Lo[0],Lo[3],Lo[4],Lo[5],Lo[2]],3)];
-  if(q.days>=5)days.push(mk('Arms and shoulders',[U[4],U[5],U[6],U[2],'Face pull','Hammer curl'],4));if(q.days>=6)days.push(mk('Full body C',[Lo[0],U[0],U[1],Lo[1],U[4],Lo[4]],5))}
+  if(q.days>=5)days.push(mk('Arms and shoulders',[U[4],U[5],U[6],U[2],...(q.kit==='kb'?['Kettlebell high pull','Kettlebell push press']:['Face pull','Hammer curl'])],4));if(q.days>=6)days.push(mk('Full body C',[Lo[0],U[0],U[1],Lo[1],U[4],Lo[4]],5))}
  const split=q.days<=3?'Full body':q.days===4?'Upper / lower':'Upper / lower plus extra days';
  const reps=q.goal==='strength'?'main lifts 5–8 reps near 80% of your max, accessories 8–12':q.goal==='health'?'10–15 reps, stopping 2–3 reps short of failure':'main lifts 6–10 reps, the rest 8–12';
  const vol=q.goal==='muscle'||q.goal==='fat'||q.goal==='recomp'?'about 10 or more hard sets per muscle a week':q.goal==='strength'?'heavy main lifts twice a week':'each major muscle about twice a week';
  const why=`<b>Why it's built this way:</b> each major muscle group is trained about twice a week, the baseline in the ACSM 2026 position stand on resistance training. That spreads the sets out and helps strength; for size, the weekly sets matter most (Pelland 2026). For your goal it aims for ${vol}, with ${reps}. ${q.exp==='new'?'As you\'re new, it starts at 2 sets an exercise; add a set after about 4 weeks.':q.exp==='adv'?'With 3+ years of lifting, plan a lighter deload week about every 6th week.':'Add a set to the first two lifts after about 4 weeks if you\'re recovering well.'} ${q.goal==='fat'?'Lifting while eating a little less helps keep muscle. Pair it with a moderate deficit and protein of 1.8–2.7 g per kg.':q.goal==='recomp'?'To lose fat and gain muscle together, train hard and progressively, eat at maintenance to about 500 kcal under, and keep protein at 1.8–2.7 g per kg. Pair it with the Lose fat, gain muscle goal in Settings and watch the Progress tab.':''} Progressive overload is on: add a rep each session until you reach the top of the range, then add weight.`;
  return{days,split,title:`${split}, ${q.days} days`,summary:`${q.time} min a session · ${per} exercises · ${reps}`,why}}
 function builderCard(){const q=ui.pbs,B=buildProgram(q);
- const Q=[['Main goal','goal',[['muscle','Build muscle'],['recomp','Lose fat, gain muscle'],['strength','Get stronger'],['fat','Lose fat, keep muscle'],['health','General health']]],['Days a week','days',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']]],['Time a session','time',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[75,'75 min']]],['Equipment','kit',[['gym','Full gym'],['db','Dumbbells'],['bw','Bodyweight and bands']]],['Experience','exp',[['new','New'],['mid','1–3 years'],['adv','3+ years']]]];
+ const Q=[['Main goal','goal',[['muscle','Build muscle'],['recomp','Lose fat, gain muscle'],['strength','Get stronger'],['fat','Lose fat, keep muscle'],['health','General health']]],['Days a week','days',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']]],['Time a session','time',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[75,'75 min']]],['Equipment','kit',[['gym','Full gym'],['db','Dumbbells'],['kb','Kettlebells'],['bw','Bodyweight and bands']]],['Experience','exp',[['new','New'],['mid','1–3 years'],['adv','3+ years']]]];
  return `<h2>Build me a program</h2><div class="card">${Q.map(([l,k,o])=>`<div class="f" style="margin-bottom:10px"><label>${l}</label><div class="chips">${o.map(([v,t])=>`<button class="chip" data-pbq="${k}:${v}" aria-pressed="${q[k]===v}">${t}</button>`).join('')}</div></div>`).join('')}</div>
  <div class="card"><p class="lab">Your program</p><p class="ttl" style="margin:0">${esc(B.title)}</p><p class="note">${esc(B.summary)}</p>
  ${B.days.map((dd,di)=>`<div class="pbday"><b>${esc(dd.name)}</b><div class="chips">${dd.ex.map((e,i)=>`<button class="chip" data-pbsw="${di}|${i}" aria-label="Swap ${esc(e.n)}">${esc(e.n)} · ${e.sets}×${e.range[0]}–${e.range[1]} <span aria-hidden="true">⇄</span></button>`).join('')}</div></div>`).join('')}
@@ -1866,7 +1883,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   db.doc('feedback/'+uid).set({items:clone(items)}).catch(er=>{fbSent=false;fbDraft=txt;warn=failMsg(er);render()});return}
 });
 function doRestore(txt){const err=restore(txt);if(err){flash(err);return}sd=null;bkMsg='Restored.';bkShow=false;offerUndo('Backup restored',null);location.hash='today';render()}
-app.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&t.dataset.usebw){ui.sess='Bodyweight full body';ui.sessPick=sel;saveUi();const y=day(sel);if(y.sets.length||y.session)mut(x=>x.session=ui.sess);else render()}});
+app.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&t.dataset.usebw){ui.sess=t.dataset.usebw==='kb'?'Kettlebell full body':'Bodyweight full body';ui.sessPick=sel;saveUi();const y=day(sel);if(y.sets.length||y.session)mut(x=>x.session=ui.sess);else render()}});
 app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.fold!==undefined){d.open?FOLD.add(d.dataset.fold):FOLD.delete(d.dataset.fold);ui.fold=[...FOLD];saveUi()}},true);
 app.addEventListener('change',e=>{const t=e.target,id=t.id,ds=t.dataset;
  if(id==='bkfile'){const f=t.files?.[0];t.value='';if(!f)return;f.text().then(doRestore).catch(()=>flash('That file could not be read.'));return}
