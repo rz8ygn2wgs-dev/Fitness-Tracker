@@ -813,7 +813,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='12 Dec 2026 (5)';
+const APP_VERSION='12 Dec 2026 (6)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1944,7 +1944,7 @@ function logFood(x,meal,food,amt,keep){const i=x.food.findIndex(e=>!e.drk&&e.mea
  if(i>=0){if(!keep)x.food[i]={...ent(meal,food,amt)};return false}x.food.push(ent(meal,food,amt));return true}
 let SH=null,fdAnim=false;
 const fdOrder=m=>{const i=DAYORDER.indexOf(m);return i<0?50+MEALS.indexOf(m):i};
-function diaryData(){const x=day(sel),items=dayPlan(sel),used=new Set(),meals={};
+function diaryData(){const x=day(sel),items=[],used=new Set(),meals={};// 12 Dec 2026 (6): Today shows only what is logged, no planned rows (Adam)
  const M=m=>meals[m]=meals[m]||{m,rows:[]};
  items.forEach(it=>{const k=fdKey(it[0],it[1]);if(used.has('p'+k))return;used.add('p'+k);const i=x.food.findIndex((e,j)=>!used.has(j)&&e.meal===it[0]&&e.food===it[1]);if(i>=0)used.add(i);const e=i>=0?x.food[i]:null;M(it[0]).rows.push({meal:it[0],food:it[1],amt:e?e.amt:it[2],plan:it[2],opt:isOptItem(it),i:i>=0?i:null,drk:!!e?.drk,e})});
  x.food.forEach((e,i)=>{if(used.has(i))return;M(e.meal||'Other').rows.push({meal:e.meal||'Other',food:e.food,amt:e.amt,plan:null,i,drk:!!e.drk,e})});
@@ -1957,7 +1957,7 @@ function leftStrip(){const t=totals(sel),T=tgt(sel),D=diaryData(),pl=fdSum(D.fla
  const left=T.kcal-t.kcal;
  return `<div class="card fdsum"><div class="fdk"><b>${Math.round(t.kcal).toLocaleString()}<small> of ${T.kcal.toLocaleString()} kcal</small></b><span>${left>=0?Math.round(left).toLocaleString()+' left':Math.round(-left).toLocaleString()+' over'}</span></div>${bar('kcal','var(--food)')}
  <div class="fdm">${[['P','Protein','#C2255C'],['C','Carbs','#E0A100'],['F','Fat','var(--train)']].map(([k,l,c])=>`<div><span>${l}</span><b>${Math.round(t[k])} / ${T[k]} g</b>${bar(k,c)}<small>${t[k]<=T[k]?Math.round(T[k]-t[k])+' g left':Math.round(t[k]-T[k])+' g over'}</small></div>`).join('')}</div>
- <p class="note" style="margin:8px 0 0">Solid is logged, pale is still planned${pl.kcal?`: ${Math.round(t.kcal+pl.kcal).toLocaleString()} kcal if you log it all`:''}. Fibre ${Math.round(t.Fi)} of ${fib} g.</p></div>`}
+ <p class="note" style="margin:8px 0 0">Fibre ${Math.round(t.Fi)} of ${fib} g.</p></div>`}
 function diary(){const D=diaryData();
  return D.map(d=>{const rows=d.rows,ea=rows.filter(r=>r.i!=null),pl=rows.filter(r=>r.i==null&&!r.opt),req=rows.filter(r=>r.plan!=null&&!r.opt),es=fdSum(ea),ps=fdSum(pl),all=req.length&&req.every(r=>r.i!=null);
   return `<section class="fdmeal"><div class="fdh"><div><b>${esc(d.m)}</b><small>${rows.length?`${Math.round(es.kcal)} kcal logged${ps.kcal?` · ${Math.round(ps.kcal)} planned`:''}`:'Nothing yet'}</small></div>${req.length?`<button class="fdall${all?' on':''}" data-fdall="${esc(d.m)}">${all?'✓ Logged':'Log all'}</button>`:''}</div>
