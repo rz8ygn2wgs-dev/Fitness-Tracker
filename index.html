@@ -813,7 +813,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='12 Dec 2026 (3)';
+const APP_VERSION='12 Dec 2026 (4)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -829,7 +829,7 @@ function extraItems(date){return extrasFor(date).filter(e=>!e.alt).map(e=>{const
 function extrasCard(){const k=ui.xt==='rest'?'rest':'train',L=(S.extras||{})[k]||[],f0=ui.xf||BASE[0][0],fd=findFood(f0);
  const t=L.reduce((a,e)=>{const r=foodRow(e);if(r)for(const q of['kcal','P','C','F'])a[q]+=r[q];return a},{kcal:0,P:0,C:0,F:0});
  return `<details class="card" ${ui.xopen?'open':''} data-xopen="1"><summary>Daily extras <small class="note" style="margin-left:auto">${((S.extras||{}).train||[]).length+((S.extras||{}).rest||[]).length?'added to every planned day':'none yet'}</small></summary>
- <p class="note" style="margin-top:0">Things you have every day on top of planned meals, such as coffees, a protein drink or a side of potato. They count in the week's totals, go on the shopping list and are logged with <b>Log to food diary</b>.</p>
+ <p class="note" style="margin-top:0">Things you have every day on top of planned meals, such as coffees, a protein drink or a side of potato. They count in the week's totals, go on the shopping list and are logged with <b>Log to food diary</b>. Optional sides (carrot, potato, green beans, mash, rice) are left unticked for you to tick yourself.</p>
  <div class="seg" role="group" aria-label="Extras for"><button class="chip" data-xt="train" aria-pressed="${k==='train'}">Training days</button><button class="chip" data-xt="rest" aria-pressed="${k==='rest'}">Rest days</button></div>
  ${L.map((e,i)=>{const r=foodRow(e);return `<div class="it"><span>${esc(e.food)}<small>${esc(e.meal)}${e.opt?' · optional':''} · ${esc(amtTxt(e.food,e.amt))}${r?` · ${Math.round(r.kcal)} kcal · P ${r1(r.P)}`:''}</small></span><span></span><button class="x" data-xrm2="${i}" aria-label="Remove ${esc(e.food)}">×</button></div>`}).join('')||'<p class="note">Nothing yet.</p>'}
  ${L.length?`<p class="note">Extras total: ${Math.round(t.kcal)} kcal · P ${Math.round(t.P)} · C ${Math.round(t.C)} · F ${Math.round(t.F)}</p>`:''}
@@ -838,7 +838,7 @@ function extrasCard(){const k=ui.xt==='rest'?'rest':'train',L=(S.extras||{})[k]|
 // drinks that also log as food
 function drinkEntry(dk){const f=findFood(dk.f);if(!f)return null;const a=num(dk.a)||(f[7]==='ml'?(+dk.ml||0):f[7]==='serves'?1:(+dk.ml||0));const e=ent('Drinks',f[0],a);e.drk=dk.n;return e}
 const drinkFor=food=>(S.drinks||[]).find(dk=>dk.f===food);
-function logExtras(x,date){extrasFor(date).forEach(e=>{const dk=drinkFor(e.food);if(dk){const en=drinkEntry(dk);if(en){en.meal=e.meal;x.dr={...(x.dr||{})};x.dr[dk.n]=(x.dr[dk.n]||0)+1;x.food.push(en);return}}logFood(x,e.meal,e.food,e.amt,true)})}
+function logExtras(x,date){extrasFor(date).forEach(e=>{if(isOptItem([e.meal,e.food,e.amt,e.opt]))return;const dk=drinkFor(e.food);if(dk){const en=drinkEntry(dk);if(en){en.meal=e.meal;x.dr={...(x.dr||{})};x.dr[dk.n]=(x.dr[dk.n]||0)+1;x.food.push(en);return}}logFood(x,e.meal,e.food,e.amt,true)})}
 // backup to a file: the share sheet on phones (Save to Files), a download elsewhere
 function saveBackupFile(){const name='long-game-backup-'+today+'.json',txt=backupText();
  try{const file=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Long Game backup'}).then(()=>{markBackup();bkMsg='Backup saved.';render()}).catch(er=>{if(er&&er.name==='AbortError')return;dlFile(name,txt)});return}}catch(er){}
