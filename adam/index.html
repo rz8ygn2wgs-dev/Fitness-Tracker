@@ -872,7 +872,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='12 Dec 2026 (10)';
+const APP_VERSION='12 Dec 2026 (11)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1436,9 +1436,9 @@ function eqResults(q){q=String(q||'').trim().toLowerCase();if(q.length<2)return 
 function vEat(){const es=ESEGS.some(z=>z[0]===ui.es)?ui.es:'week';
  const seg=`<div class="seg eseg noprint" role="group" aria-label="Eat section">${ESEGS.map(([k,l])=>`<button class="chip" data-es="${k}" aria-pressed="${es===k}">${l}</button>`).join('')}</div>
  ${es==='rec'?`<div class="esearch noprint"><label class="sr" for="rbq">Search recipes</label><input id="rbq" type="search" enterkeyhint="search" placeholder="Search recipes, e.g. lamb, curry, slow cooker" autocomplete="off" value="${esc(ui.rq||'')}"></div>`:`<div class="esearch noprint"><label class="sr" for="eq">Search foods and recipes</label><input id="eq" type="search" enterkeyhint="search" placeholder="Search foods and recipes" autocomplete="off" value="${esc(ui.eq||'')}"><div id="eqr">${eqResults(ui.eq)}</div></div>`}`;
- if(es==='plans')return seg+vFood();
+ if(es==='plans')return seg+eatFolds(vFood());
  ui.pv=es==='rec'?'recipes':es==='shop'?'shop':'week';
- return seg+(es==='rec'?vRecipes2():es==='shop'?vShop2():vMealWeek2())}
+ return seg+(es==='rec'?(rbe||rec?vRecipes2():eatFolds(vRecipes2(),(ui.rq||'').trim()||(ed&&ed.rb)?['eat-recipe-book']:[])):es==='shop'?vShop2():vMealWeek2())}
 app.addEventListener('input',e=>{if(e.target.id!=='eq')return;ui.eq=e.target.value;const r=document.getElementById('eqr');if(r)r.innerHTML=eqResults(ui.eq)});
 app.addEventListener('click',e=>{const t=e.target.closest('[data-eqadd],[data-eqrec]');if(!t)return;
  if(t.dataset.eqadd){ui.eq='';saveUi();SH={mode:'add',meal:nextMeal(),q:''};fdAnim=true;fdPick(t.dataset.eqadd);fdAnim=false;return}
@@ -1510,7 +1510,7 @@ function vShop2(){const w=pw(),W=wkGet(w),G=shopGroups(w),tk=new Set(shop.ticks[
  ${G.order.map(s=>(G.order.length>1?`<div class="stn">${esc(s)}<small>${G.by[s].filter(x=>!tk.has(x.key)).length} to get</small></div>`:'')+CORDER.filter(c=>G.by[s].some(x=>x.c===c)).map(c=>sec('sh'+s+'|'+c,c,G.by[s].filter(x=>x.c===c))).join('')).join('')}
  ${G.pan.length?sec('shpan','Check the pantry',G.pan,1):''}
  ${G.notes.length?`<p class="note">No ingredient list for: ${G.notes.map(esc).join(', ')} (quick recipes). Add what you need below.</p>`:''}
- <div class="card noprint"><b>Add an item</b><div class="row" style="margin-top:6px"><div class="f w"><label for="xn">Item</label><input id="xn" maxlength="60" placeholder="e.g. Paper towel"></div><div class="f"><label for="xq">Amount (optional)</label><input id="xq" maxlength="20" placeholder="e.g. 2"></div><button class="btn q" data-xadd="1">Add</button></div></div>
+ <details class="fold noprint" data-fold="eat-add-an-item" ${FOLD.has('eat-add-an-item')?'open':''}><summary>Add an item<span class="car" aria-hidden="true">▾</span></summary><div class="card"><div class="row" style="margin-top:0"><div class="f w"><label for="xn">Item</label><input id="xn" maxlength="60" placeholder="e.g. Paper towel"></div><div class="f"><label for="xq">Amount (optional)</label><input id="xq" maxlength="20" placeholder="e.g. 2"></div><button class="btn q" data-xadd="1">Add</button></div></div></details>
  <div class="row noprint" style="margin-top:12px"><button class="btn" data-sprint="1">Print list</button><button class="btn q" data-scopy="1">Copy list</button>${tk.size?'<button class="btn q" data-sclr="1">Clear ticks</button>':''}</div>
  ${pmsg?`<p class="note noprint">If no print window opened, printing is blocked here. Open this page in Safari or Chrome and print from there, or use Copy list and paste it into Notes or an email.</p>`:''}
  <p class="note noprint">Amounts are worked out from each recipe's serves and how many serves you planned, rounded up.</p></div>`}
@@ -2470,6 +2470,10 @@ function howFold(n,kind){const k=howKey(n);if(!k)return '';const [w,st,mi,ea]=HO
  return `<details class="how" data-how="1" ${ui.how?'open':''}><summary>How to do it<span class="car" aria-hidden="true">▾</span></summary><div class="howb"><p><b>Works:</b> ${esc(w)}</p><ol>${st.split('|').map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p><b>Watch for:</b> ${esc(mi)}</p><p><b>Easier option:</b> ${esc(ea)}</p>${kind==='cardio'?'':'<p class="note" style="margin:6px 0 0">Stop if you feel sharp pain. Ask your PT or exercise physiologist to check your technique.</p>'}</div></details>`}
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.how===undefined)return;ui.how=d.open;saveUi()},true);
 
+// ======== 12 Dec 2026 (11): every Eat heading folds ========
+function eatFolds(h,force){const parts=h.split(/(?=<h2[\s>])/);const head=parts[0].startsWith('<h2')?'':parts.shift();
+ return head+parts.map(p=>{const m=p.match(/^<h2[^>]*>([\s\S]*?)<\/h2>/);if(!m)return p;const t=m[1].replace(/<[^>]+>/g,'').trim(),k='eat-'+t.toLowerCase().replace(/[^a-z]+/g,'-').replace(/-+$/,'');
+  return `<details class="fold sfold" data-fold="${k}" ${FOLD.has(k)||(force||[]).includes(k)?'open':''}><summary>${m[1]}<span class="car" aria-hidden="true">▾</span></summary>${p.slice(m[0].length)}</details>`}).join('')}
 boot();
 }
 </script>
