@@ -332,6 +332,17 @@ h2{font-size:20px}h3{font-size:17px}
 .wznav{display:flex;gap:8px;margin-top:16px}.wznav .btn{flex:1}
 /* quick log */
 .fdqk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pxl{margin-top:4px}.pxr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:'h n d' 'h c c';gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);background:var(--card)}
+.pxh{width:44px;height:44px;border:0;border-radius:10px;background:var(--soft,#eef0f2);color:var(--ink);font-size:20px;line-height:1;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.pxr.drg{box-shadow:0 8px 22px rgba(20,32,43,.22);border-radius:12px;position:relative;z-index:3}.pxl.drgl{touch-action:none;-webkit-user-select:none;user-select:none}
+.pxh{grid-area:h;align-self:start}.pxb{display:contents}.pxb b{grid-area:n;display:block;font-size:16px;line-height:1.3}.pxdel{grid-area:d}.pxc{grid-area:c}.pxc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px;color:var(--mute)}
+.pxs{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}#app .pxs .chip{min-width:44px;height:44px;padding:0;font-size:20px;justify-content:center}
+.pxc label{display:inline-flex;align-items:center;gap:4px;margin:0}.pxc select{height:40px;padding:0 6px;font-size:15px;width:auto}
+.pxdel{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--red);font:inherit;font-size:14px;cursor:pointer}
+.pxh3{margin:18px 0 4px;font-size:17px}.pexr{margin-top:6px}
+.pxa{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:15px;color:var(--ink);padding:0 4px;text-align:left;cursor:pointer}
+.pxa i{font-style:normal;font-weight:600;color:var(--embT,#C2410C);white-space:nowrap}.pxa[disabled]{cursor:default}.pxa[disabled] i{color:var(--mute)}
+.pxg>summary{min-height:48px;display:flex;justify-content:space-between;align-items:center;font-weight:600;cursor:pointer;border-bottom:1px solid var(--line);list-style:none}.pxg>summary::-webkit-details-marker{display:none}.pxg>summary small{color:var(--mute);font-weight:400}
 </style>
 </head>
 <body>
@@ -872,7 +883,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='12 Dec 2026 (11)';
+const APP_VERSION='14 Dec 2026';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1593,8 +1604,9 @@ function vLift(){rollPrograms();const _pb=bests(sel),_pr=new Set();day(sel).sets
  const n=x.sets.filter(e=>e.ex===ui.ex).length,cur=x.session||ui.sess,prog=findProg(cur);
  const lastFor=(pn,exn,fbk)=>{const ks=Object.keys(DAYS).filter(k=>k<sel&&DAYS[k].session===pn&&DAYS[k].sets?.some(z=>z.ex===exn)).sort();return ks.length?DAYS[ks[ks.length-1]].sets.filter(z=>z.ex===exn).map(z=>({kg:z.kg,reps:z.reps})):fbk};
  const progCard=!prog?'':ed.prog?`<h2>Edit ${esc(prog.name)}</h2><div class="card"><div class="row"><div class="f w"><label for="prn">Program name</label><input id="prn" value="${esc(ed.prog.name)}"></div></div>
- ${ed.prog.ex.map((e,i)=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto auto"><span><b>${esc(e.name)}</b><small>${e.sets.length} set${e.sets.length>1?'s':''} · <label style="display:inline">reps <select data-prng="${i}" aria-label="Rep range for ${esc(e.name)}" style="height:32px;padding:0 4px;font-size:13px">${RANGES.map((r,j)=>`<option value="${j}" ${rangeOf(e)[0]===r[0]&&rangeOf(e)[1]===r[1]?'selected':''}>${r[0]}–${r[1]}</option>`).join('')}</select></label> · <label style="display:inline">jump <select data-pstep="${i}" aria-label="Weight jump for ${esc(e.name)}" style="height:32px;padding:0 4px;font-size:13px">${STEPS.map(v=>`<option value="${v}" ${stepFor(e)===v?'selected':''}>${v} kg</option>`).join('')}</select></label></small></span><span class="seg"><button class="chip" data-pset="${i}:-1" aria-label="One less set">−</button><button class="chip" data-pset="${i}:1" aria-label="One more set">+</button><button class="chip" data-pmove="${i}" aria-label="Move up">↑</button></span><button class="x" data-prem="${i}" aria-label="Remove exercise">×</button></div>`).join('')}
- <div class="row" style="margin-top:8px"><div class="f w"><label for="pex">Add an exercise</label><select id="pex"><option value="" selected>Choose an exercise</option>${exOpts('')}</select></div><button class="btn q" id="padd">Add</button></div>
+ <div class="pxl" id="pxl">${ed.prog.ex.map((e,i)=>`<div class="pxr" data-pxi="${i}"><button class="pxh" data-pdrag="${i}" aria-label="Hold and drag to move ${esc(e.name)}">☰</button><div class="pxb"><b>${esc(e.name)}</b><div class="pxc"><span class="pxs"><button class="chip" data-pset="${i}:-1" aria-label="One less set">−</button><span>${e.sets.length} set${e.sets.length>1?'s':''}</span><button class="chip" data-pset="${i}:1" aria-label="One more set">+</button></span><label>reps <select data-prng="${i}" aria-label="Rep range for ${esc(e.name)}">${RANGES.map((r,j)=>`<option value="${j}" ${rangeOf(e)[0]===r[0]&&rangeOf(e)[1]===r[1]?'selected':''}>${r[0]}–${r[1]}</option>`).join('')}</select></label><label>jump <select data-pstep="${i}" aria-label="Weight jump for ${esc(e.name)}">${STEPS.map(v=>`<option value="${v}" ${stepFor(e)===v?'selected':''}>${v} kg</option>`).join('')}</select></label></div></div><button class="pxdel" data-prem="${i}" aria-label="Remove ${esc(e.name)}">Remove</button></div>`).join('')}</div>
+ <p class="note" style="margin:6px 0 0">Hold ☰ and drag to change the order.</p>
+ <h3 class="pxh3">Add exercises</h3><p class="note" style="margin:0 0 6px">Tap as many as you like. Each one goes on the end with 3 sets.</p><input id="pexq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search, e.g. row, squat, kettlebell" value="${esc(ui.pexq||'')}"><div id="pexr" class="pexr">${pexList(ui.pexq)}</div>
  <div class="row" style="margin-top:10px"><button class="btn" id="psave">Save program</button><button class="btn q" id="pcancel">Cancel</button>${programs.some(p=>p.name===ed.orig)?'<button class="btn q" id="pdel" style="color:var(--red)">Delete program</button>':''}</div></div>`
  :`<details class="fold" data-tf="prog" ${tfOpen('prog')?'open':''}><summary>${esc(prog.name)} program<small>${prog.ex.filter(e=>x.sets.filter(z=>z.ex===e.name).length>=e.sets.length).length} of ${prog.ex.length} done</small><span class="car" aria-hidden="true">▾</span></summary><div class="chips" style="margin:6px 0 0"><button class="chip" id="pedit">Edit</button><button class="chip" data-potog="1" aria-pressed="${poOn()}">Progressive overload: ${poOn()?'on':'off'}</button></div><div class="card">${prog.ex.map(e=>{const done=x.sets.filter(z=>z.ex===e.name).length,ls=lastFor(prog.name,e.name,null);return `<div class="it"><span><b>${esc(e.name)}</b><small>${e.sets.length} set${e.sets.length>1?'s':''} · ${rangeOf(e)[0]}–${rangeOf(e)[1]} reps${poOn()?'':' · '}${poOn()?'':ls?'last time '+ls.map(z=>`${z.kg||'BW'}×${z.reps}`).join(', '):e.sets.some(z=>z.kg||z.reps)?'target '+(e.sets.every(z=>z.kg==null)?e.sets.map(z=>z.reps).join(', ')+' reps':e.sets.map(z=>`${z.kg||'BW'}×${z.reps}`).join(', ')):'no weights logged yet'}${poLine(prog.name,e)}</small></span><span class="v">${done}/${e.sets.length}</span><button class="chip" data-pick="${esc(e.name)}" aria-pressed="${ui.ex===e.name}" style="min-width:56px">${done>=e.sets.length?'Done':'Log'}</button></div>`}).join('')}${prog.note?`<p class="note" style="line-height:1.55">${prog.note}</p>`:''}<p class="note">${poOn()?`Tap Log to pick the exercise. It fills in this session's target for your next set. Progressive overload uses double progression: add a rep each session until every set reaches the top of its range, then add weight (each exercise's jump, set under Edit) and start again at the bottom. When you finish a session, the program updates itself with next time's targets. Log RIR: 3 or more in reserve also moves the weight up. Two sessions with no progress holds the weight and suggests checking sleep, food and RIR first. A lighter deload is optional.`:`Tap Log to pick the exercise. It fills in the weight and reps for your next set from your last ${esc(prog.name)} session.`}</p></div></details>`;
  const progN=programs.map(p=>p.name).filter(nm=>!SESS.includes(nm)),preN=PRESETS.map(p=>p.name).filter(nm=>!progN.includes(nm)),extra=cur&&!SESS.includes(cur)&&!progN.includes(cur)?[cur]:[];
@@ -1822,7 +1834,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
  if(t.id==='pedit'){const prog=findProg(day(sel).session||ui.sess);ed={prog:clone(prog),orig:prog.name};render();return}
  if(d.pset){const[i,dl]=d.pset.split(':').map(Number);ed.prog.name=val('prn')||ed.prog.name;const pe=ed.prog.ex[i];if(dl>0)pe.sets.push({...pe.sets[pe.sets.length-1]});else if(pe.sets.length>1)pe.sets.pop();render();return}
  if(d.pmove!==undefined){const i=+d.pmove;ed.prog.name=val('prn')||ed.prog.name;if(i>0){const a=ed.prog.ex;[a[i-1],a[i]]=[a[i],a[i-1]]}render();return}
- if(d.prem!==undefined){ed.prog.name=val('prn')||ed.prog.name;ed.prog.ex.splice(+d.prem,1);render();return}
+ if(d.prem!==undefined){ed.prog.name=val('prn')||ed.prog.name;const before=ed.prog.ex.slice(),gone=before[+d.prem];ed.prog.ex.splice(+d.prem,1);if(gone)offerUndo(gone.name+' removed',()=>{if(ed.prog){ed.prog.ex=before;render()}});render();return}
  if(t.id==='padd'){const n=val('pex');ed.prog.name=val('prn')||ed.prog.name;if(!ed.prog.ex.some(z=>z.name===n))ed.prog.ex.push({name:n,sets:[{kg:0,reps:10},{kg:0,reps:10},{kg:0,reps:10}]});render();return}
  if(t.id==='pdel'){const before=programs,gone=ed.orig;offerUndo(gone+' deleted',()=>{programs=before;savePrograms();render()});programs=programs.filter(p=>p.name!==gone);ed={};savePrograms();render();return}
  if(t.id==='psave'){const nm=(val('prn')||'').trim()||ed.orig;ed.prog.name=nm;const orig=ed.orig,np=ed.prog;if(!programs.some(p=>p.name===orig))programs=[...programs,np];programs=programs.map(p=>p.name===orig?np:p).filter((p,j,a)=>a.findIndex(q=>q.name===p.name)===j);ed={};savePrograms();
@@ -2404,6 +2416,30 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.how===unde
 function eatFolds(h,force){const parts=h.split(/(?=<h2[\s>])/);const head=parts[0].startsWith('<h2')?'':parts.shift();
  return head+parts.map(p=>{const m=p.match(/^<h2[^>]*>([\s\S]*?)<\/h2>/);if(!m)return p;const t=m[1].replace(/<[^>]+>/g,'').trim(),k='eat-'+t.toLowerCase().replace(/[^a-z]+/g,'-').replace(/-+$/,'');
   return `<details class="fold sfold" data-fold="${k}" ${FOLD.has(k)||(force||[]).includes(k)?'open':''}><summary>${m[1]}<span class="car" aria-hidden="true">▾</span></summary>${p.slice(m[0].length)}</details>`}).join('')}
+// ======== 13 Dec 2026: Edit program, tap-to-add list and drag to reorder ========
+const exKey=n=>String(n||'').trim().toLowerCase();
+function pexList(q){if(!ed.prog)return '';const inP=new Set(ed.prog.ex.map(e=>exKey(e.name))),qq=exKey(q);
+ const btn=n=>{const on=inP.has(exKey(n));return `<button class="pxa" data-padd2="${esc(n)}" ${on?'disabled':''}><span>${esc(n)}</span><i>${on?'✓ In program':'+ Add'}</i></button>`};
+ if(qq){const L=[...new Set(allEx())].filter(n=>exKey(n).includes(qq)).slice(0,40);return L.length?L.map(btn).join(''):'<p class="note">No match. Add your own exercise under Log a set, then find it here.</p>'}
+ const G=[...EXG,...(myEx.length?[['My exercises',myEx]]:[])];
+ return G.map(([g,a])=>{const k='pxg-'+g.toLowerCase().replace(/[^a-z]+/g,'-');return `<details class="pxg" data-fold="${k}" ${FOLD.has(k)?'open':''}><summary><span>${esc(g)}</span><small>${a.length} ▾</small></summary>${a.map(btn).join('')}</details>`}).join('')}
+app.addEventListener('input',e=>{if(e.target.id!=='pexq')return;ui.pexq=e.target.value;const r=document.getElementById('pexr');if(r)r.innerHTML=pexList(ui.pexq)});
+app.addEventListener('click',e=>{const t=e.target.closest('[data-padd2]');if(!t||!ed.prog)return;const n=t.dataset.padd2;ed.prog.name=val('prn')||ed.prog.name;
+ if(ed.prog.ex.some(z=>exKey(z.name)===exKey(n))){flash(n+' is already in this program.');return}
+ ed.prog.ex.push({name:n,sets:[{kg:0,reps:10},{kg:0,reps:10},{kg:0,reps:10}]});flash(n+' added');render()});
+// Save never keeps the same exercise twice
+app.addEventListener('click',e=>{if(!e.target.closest('#psave')||!ed.prog)return;const seen=new Set();ed.prog.ex=ed.prog.ex.filter(z=>{const k=exKey(z.name);if(!k||seen.has(k))return false;seen.add(k);return true})},true);
+let pdrag=null;
+app.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-pdrag]');if(!h||!ed.prog)return;const row=h.closest('.pxr'),list=row?.parentElement;if(!row)return;
+ e.preventDefault();try{h.setPointerCapture(e.pointerId)}catch(_){}pdrag={row,list,h};row.classList.add('drg');list.classList.add('drgl')});
+window.addEventListener('pointermove',e=>{if(!pdrag)return;e.preventDefault();const y=e.clientY,rows=[...pdrag.list.querySelectorAll('.pxr')].filter(r=>r!==pdrag.row);
+ let before=null;for(const r of rows){const b=r.getBoundingClientRect();if(y<b.top+b.height/2){before=r;break}}
+ if(before)pdrag.list.insertBefore(pdrag.row,before);else pdrag.list.appendChild(pdrag.row);
+ const vb=window.innerHeight;if(y<70)window.scrollBy(0,-12);else if(y>vb-120)window.scrollBy(0,12)});
+function pdragEnd(){if(!pdrag)return;const {list}=pdrag;pdrag.row.classList.remove('drg');list.classList.remove('drgl');pdrag=null;if(!ed.prog)return;
+ const order=[...list.querySelectorAll('.pxr')].map(r=>+r.dataset.pxi),old=ed.prog.ex;ed.prog.name=val('prn')||ed.prog.name;
+ if(order.length===old.length&&order.some((v,i)=>v!==i)){ed.prog.ex=order.map(i=>old[i]);}render()}
+window.addEventListener('pointerup',pdragEnd,true);window.addEventListener('pointercancel',pdragEnd,true);
 boot();
 }
 </script>
