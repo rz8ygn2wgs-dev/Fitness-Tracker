@@ -18,3 +18,7 @@ Cardio energy uses MET values from the 2024 Adult Compendium of Physical Activit
     neutral recipe wording).
   - `adam/index.html`: the owner's build at `/adam/`.
 - `sw.js` keeps both working offline. Bump `CACHE` with each release.
+
+## Releases
+
+The version shows at the bottom of More, with a Check for updates button. Latest: 14 Dec 2026 (2): Edit program has tap-to-add exercises and a drag handle to reorder, and Swap and Build me a program no longer double up an exercise.
