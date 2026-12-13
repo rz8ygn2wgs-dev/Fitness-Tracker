@@ -883,7 +883,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='14 Dec 2026';
+const APP_VERSION='14 Dec 2026 (2)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1248,7 +1248,7 @@ function sessTop1(prog,cur,x){
  const nowI=ci,strip=`<div class="card exlist" role="tablist" aria-label="Exercises">${prog.ex.map((p,i)=>{const c=exCount(x,p),n=p.sets.length,dn=c>=n,on=i===nowI;return `<button class="exr${dn?' dn':''}${on?' on':''}" role="tab" data-exi="${i}" aria-selected="${on}"><i aria-hidden="true">${dn?'✓':''}</i><span>${esc(dispEx(x,p))}</span><small>${on&&!dn?'Now':c+' of '+n}</small></button>`}).join('')}</div>`;
  const logged=x.sets.map((z,i)=>[z,i]).filter(([z])=>z.ex===pe.name||z.ex===nm),N=Math.max(pe.sets.length,logged.length),nx=logged.length,selK=ui.eset!=null?logged.findIndex(([,i])=>i===ui.eset):(ui.sk!=null&&ui.sk<N&&!logged[ui.sk]?ui.sk:nx);
  const chips=[...Array(N)].map((_,k)=>{const l=logged[k];return `<button class="setc${l?' lg':''}" data-sc="${k}" aria-pressed="${k===selK}">${l?'✓ ':''}Set ${k+1}<small>${l?`${l[0].kg?fmtKg(l[0].kg):'BW'}×${l[0].reps}`:k===selK?'now':'–'}</small></button>`}).join('');
- const alts=altsFor(pe.name).filter(a=>a!==nm),swapped=nm!==pe.name;
+ const alts=altsFor(pe.name).filter(a=>a!==nm&&!prog.ex.some((p2,k)=>k!==ci&&(p2.name.trim().toLowerCase()===a.trim().toLowerCase()||dispEx(x,p2).trim().toLowerCase()===a.trim().toLowerCase()))),swapped=nm!==pe.name;
  const swap=ui.swapo?`<div class="swp"><p class="lab">Swap ${esc(nm)} for today</p><div class="chips">${swapped?`<button class="chip" data-swapto="${esc(pe.name)}">↺ ${esc(pe.name)} (original)</button>`:''}${alts.map(a=>`<button class="chip" data-swapto="${esc(a)}">${esc(a)}</button>`).join('')}</div>
  <div class="row" style="margin-top:8px"><div class="f w"><label for="altn">Add your own alternative to ${esc(pe.name)}</label><input id="altn" placeholder="e.g. Machine row"></div><button class="btn q" id="altadd">Add</button></div><p class="note" style="margin:6px 0 0">Swaps last for today. To change the program for good, use Edit program.</p></div>`:'';
  const ed1=ui.eset!=null&&x.sets[ui.eset],allDone=nx>=pe.sets.length&&!ed1&&!(ui.sk!=null&&ui.sk<N&&!logged[ui.sk]),nextI=prog.ex.findIndex(p=>exCount(x,p)<p.sets.length),st=stepFor(pe);
@@ -1294,7 +1294,7 @@ const PB_LIB={gym:{up:['Incline dumbbell press','Seated cable row','Machine shou
  bw:{up:['Push-up','Band row','Pike push-up','Band pulldown','Band lateral raise','Bench dip','Band curl'],lo:['Split squat','Single-leg RDL','Glute bridge','Step-up','Single-leg calf raise','Plank (seconds)','Reverse lunge']}};
 function buildProgram(q){const L=PB_LIB[q.kit]||PB_LIB.gym,per=q.time<=30?4:q.time<=45?5:6,sets0=q.exp==='new'?2:3;
  const rng=(i)=>q.goal==='strength'?(i<2?[5,8]:[8,12]):q.goal==='health'?[10,15]:i<2?[6,10]:[8,12];
- const mk=(name,arr,dk)=>({name,ex:arr.slice(0,per).map((e,i)=>{const opts=[e,...altsFor(e)],j=(q.sw[dk+'|'+i]||0)%opts.length;return{n:opts[j],sets:sets0+(q.goal!=='health'&&i<2&&q.exp!=='new'?1:0),range:/\(seconds\)/.test(opts[j])?[20,40]:rng(i)}})});
+ const mk=(name,arr,dk)=>{const used=new Set();return {name,ex:arr.slice(0,per).map((e,i)=>{const opts=[e,...altsFor(e)];let j=(q.sw[dk+'|'+i]||0)%opts.length;for(let t=0;t<opts.length&&used.has(opts[j].toLowerCase());t++)j=(j+1)%opts.length;used.add(opts[j].toLowerCase());return{n:opts[j],sets:sets0+(q.goal!=='health'&&i<2&&q.exp!=='new'?1:0),range:/\(seconds\)/.test(opts[j])?[20,40]:rng(i)}})}};
  let days=[];const U=L.up,Lo=L.lo;
  if(q.days<=3){const F=PB_FB[q.kit]||PB_FB.gym;days=[...Array(q.days)].map((_,i)=>mk('Full body '+'ABC'[i],[F.knee[i],F.push[i],F.hinge[i],F.pull[i],F.acc[i],F.core[i]],i))}
  else{days=[mk('Upper A',U,0),mk('Lower A',Lo,1),mk('Upper B',[U[3],U[2],U[1],U[0],U[6],U[5],U[4]],2),mk('Lower B',[Lo[6],Lo[1],Lo[0],Lo[3],Lo[4],Lo[5],Lo[2]],3)];
@@ -2244,7 +2244,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
 function vMore(){const L=[['#setup','Settings','Your details, targets, quick drinks, backups'],['#safety','Health and safety','Read before you start'],['#feedback','Feedback','Tell the app owner what works and what doesn\'t']];
  return `<div class="card fdmore">${L.map(([h,t,s])=>`<a href="${h}"><span><b>${t}</b><small>${s}</small></span><span aria-hidden="true">›</span></a>`).join('')}</div>
  <h2>About the food data</h2><div class="card"><p class="note" style="margin:0">Food values come from the Australian Food Composition Database (Release 3), Food Standards Australia New Zealand, used under the <a href="https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement">FSANZ data licence</a> (Creative Commons Attribution-ShareAlike 3.0 Australia). Values have been combined into recipe and serve totals. Nutrient levels in foods vary, so treat them as estimates. The data is Australian and may not suit other countries. FSANZ doesn't endorse this app.</p></div>
- <p class="note" style="text-align:center">The Long Game Fitness · version ${APP_VERSION}</p>`}
+ <p class="note" style="text-align:center">The Long Game Fitness · version ${APP_VERSION}</p>${isLive?`<div class="row" style="justify-content:center"><button class="btn q" id="updchk">Check for updates</button></div>`:''}${updMsg?`<p class="note" style="text-align:center">${esc(updMsg)}</p>`:''}`}
 
 // ---- how-to explanations (tap "How to do it" under any exercise or cardio activity) ----
 // Each entry: [muscles worked, steps separated by |, common mistakes, easier option]. Coaching cues follow
