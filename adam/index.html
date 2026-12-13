@@ -665,7 +665,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
  if(d.xadd){const n=(val('xn')||'').trim(),q=(val('xq')||'').trim();if(!n){flash('Type the item first.');return}const W=wkSet(w);W.extra.push({n:n.slice(0,60),q:q.slice(0,20)});saveMp();render();setTimeout(()=>document.getElementById('xn')?.focus(),0);return}
  if(d.xrm!==undefined){const W=wkSet(w);W.extra.splice(+d.xrm,1);saveMp();render();return}
  if(d.sclr){shop.ticks={...shop.ticks,[w]:[]};saveShop();render();return}
- if(d.sprint){pmsg=true;render();try{window.print()}catch(er){}return}
+ if(d.sprint){const inApp=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);if(inApp&&navigator.share){navigator.share({title:'Shopping list',text:shopText(w)}).catch(()=>{});return}pmsg=true;render();try{window.print()}catch(er){}return}
  if(d.scopy){const txt=shopText(w);try{navigator.clipboard.writeText(txt).then(()=>offerUndo('Shopping list copied',null)||render(),()=>flash('Copy was blocked here. Try Print list instead.'))}catch(er){flash('Copy was blocked here. Try Print list instead.')}return}
  if(d.wipe1){ed={wipe:true};render();setTimeout(()=>document.getElementById('wipeok')?.focus(),0);return}
  if(d.wipe0){ed={};render();return}
@@ -883,7 +883,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='14 Dec 2026 (2)';
+const APP_VERSION='14 Dec 2026 (3)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1522,7 +1522,7 @@ function vShop2(){const w=pw(),W=wkGet(w),G=shopGroups(w),tk=new Set(shop.ticks[
  ${G.pan.length?sec('shpan','Check the pantry',G.pan,1):''}
  ${G.notes.length?`<p class="note">No ingredient list for: ${G.notes.map(esc).join(', ')} (quick recipes). Add what you need below.</p>`:''}
  <details class="fold noprint" data-fold="eat-add-an-item" ${FOLD.has('eat-add-an-item')?'open':''}><summary>Add an item<span class="car" aria-hidden="true">▾</span></summary><div class="card"><div class="row" style="margin-top:0"><div class="f w"><label for="xn">Item</label><input id="xn" maxlength="60" placeholder="e.g. Paper towel"></div><div class="f"><label for="xq">Amount (optional)</label><input id="xq" maxlength="20" placeholder="e.g. 2"></div><button class="btn q" data-xadd="1">Add</button></div></div></details>
- <div class="row noprint" style="margin-top:12px"><button class="btn" data-sprint="1">Print list</button><button class="btn q" data-scopy="1">Copy list</button>${tk.size?'<button class="btn q" data-sclr="1">Clear ticks</button>':''}</div>
+ <div class="row noprint" style="margin-top:12px"><button class="btn" data-sprint="1">Print list</button><button class="btn q" data-scopy="1">Copy list</button>${tk.size?'<button class="btn q" data-sclr="1">Clear ticks</button>':''}</div>${navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)?'<p class="note noprint" style="margin:6px 0 0">Print list opens the share sheet. Scroll down and tap <b>Print</b>, or send it to Notes or Messages.</p>':''}
  ${pmsg?`<p class="note noprint">If no print window opened, printing is blocked here. Open this page in Safari or Chrome and print from there, or use Copy list and paste it into Notes or an email.</p>`:''}
  <p class="note noprint">Amounts are worked out from each recipe's serves and how many serves you planned, rounded up.</p></div>`}
 app.addEventListener('click',e=>{const t=e.target.closest('[data-shide],[data-swhy]');if(!t)return;if(t.dataset.swhy){t.closest('.si').classList.toggle('why');return}ui.shide=!ui.shide;saveUi();render()});
