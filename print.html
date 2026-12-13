@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shopping list · The Long Game</title>
+<style>
+:root{--ink:#14202B;--mute:#5B6670;--line:#D9DDE1;--emb:#C2410C;--ground:#F4F5F6}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:var(--ground)}
+main{max-width:720px;margin:0 auto;padding:20px 18px 40px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 16px}
+button{height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--emb);color:#fff;font:600 16px system-ui,-apple-system,sans-serif;cursor:pointer}
+.note{color:var(--mute);font-size:14px;margin:0 0 14px}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:16px;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+li::before{content:'';flex:0 0 16px;height:16px;margin-top:3px;border:1.5px solid var(--ink);border-radius:3px}
+.sheet{background:#fff;border-radius:14px;padding:18px}
+@media print{body{background:#fff}main{padding:0}.bar,.note{display:none}.sheet{padding:0}h1{font-size:18pt}li{padding:4px 0}}
+</style>
+</head>
+<body>
+<main>
+<div class="bar"><button id="go" type="button">Print</button></div>
+<p class="note">On iPhone you can also tap Share, then Print.</p>
+<div class="sheet" id="list"><p>No list here. Open it from Eat › Shop › Print list in The Long Game.</p></div>
+</main>
+<script>
+(function(){
+  var raw='';try{raw=decodeURIComponent(location.hash.slice(1))}catch(e){}
+  var box=document.getElementById('list');
+  if(raw.trim()){
+    box.textContent='';
+    var lines=raw.split('\n'),ul=null,first=true;
+    lines.forEach(function(l){
+      if(!l.trim()){ul=null;return}
+      if(first){var h=document.createElement('h1');h.textContent=l.trim();box.appendChild(h);document.title=l.trim();first=false;return}
+      if(/^- /.test(l)){if(!ul){ul=document.createElement('ul');box.appendChild(ul)}var li=document.createElement('li');var s=document.createElement('span');s.textContent=l.slice(2);li.appendChild(s);ul.appendChild(li);return}
+      var h2=document.createElement('h2');h2.textContent=l.trim();box.appendChild(h2);ul=null;
+    });
+  }
+  document.getElementById('go').addEventListener('click',function(){window.print()});
+})();
+</script>
+</body>
+</html>
