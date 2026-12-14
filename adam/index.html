@@ -901,7 +901,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='14 Dec 2026 (6)';
+const APP_VERSION='14 Dec 2026 (7)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1084,6 +1084,7 @@ app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.tf===undefined)
 const cutKcal=()=>Math.round(((S.tgt||suggest(S)).train.kcal||0)*0.15);
 function goalCard(){const nd=S.needs||ui.gen?.needs||[];
  return `<h2>Diet needs</h2><div class="card">
+ <div class="row" style="margin:0 0 10px;align-items:center"><button class="chip" data-lc="1" aria-pressed="${!!S.lowCarb}">Low carb</button><span class="note" style="margin:0;flex:1">Carbs stay at 100 g a day and fat fills the rest of your calories. Your calories stay the same.</span></div>
  <div class="f"><label>Dietary needs</label><div class="chips">${NEEDS.map(k=>`<button class="chip" data-sneed="${k}" aria-pressed="${nd.includes(k)}">${k}</button>`).join('')}</div></div>
  <p class="note" style="margin-bottom:0">Every recipe in the book is designed to be low FODMAP. Dietary needs are matched on ingredient names, so check labels for allergies.</p></div>`}
 app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
@@ -2563,7 +2564,7 @@ function tgCard(){if(!sd.tgt)sd.tgt=suggest(sd);if(!sd.lowCarb&&!sd._lcChk){sd._
  <div class="tgrow"><label>Protein <span id="tgpl">${tgPl(k)}</span></label><input type="range" class="tgr" data-tgm="pk" min="1.2" max="2.4" step="0.1" value="${m.pk}" aria-label="Protein in grams per kg of body weight"></div>
  <p class="note" style="margin-top:0">Set by body weight (${r1(w)} kg, your latest weigh-in), so it stays put when you move calories.</p>
  <div class="tgrow"${lc?' style="opacity:.55"':''}><label>Fat <span id="tgfl">${tgFl(k)}</span></label><input type="range" class="tgr" data-tgm="fp" min="20" max="40" step="1" value="${m.fp}"${lc?' disabled':''} aria-label="Fat as a percentage of energy"></div>
- <div class="row" style="margin-top:8px;align-items:center"><button class="chip" data-lc="1" aria-pressed="${lc}">Low carb</button><span class="note" style="margin:0;flex:1">${lc?'Carbs 100 g, fat fills the rest.':'Carbs fill the rest. Tap for carbs 100 g.'}</span></div>
+ <p class="note" style="margin-top:6px">${lc?'Low carb is on: carbs stay at 100 g and fat fills the rest. Switch it in More › Settings › Diet needs.':'Carbs fill whatever is left.'}</p>
  <div id="tgout">${tgOut(k)}</div>
  <div class="f" style="max-width:10em;margin-top:10px"><label for="t_${k}_fl">Fluids (L)</label><input id="t_${k}_fl" data-sdt="${k}.fl" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(t.fl)}"></div>
  <div class="row" style="margin-top:12px"><button class="btn" id="tgsave">Save targets</button><button class="chip" id="sdsug">Reset to suggested</button></div>
@@ -2609,6 +2610,11 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-sgoal],[data-tw
   S={...S,twSnooze:add(today,14)};saveDoc('settings',S);if(!dir)flash('OK. The app will check again in 2 weeks.');render();return}
 },true);
 function vBody2b(){return planCard()+vBody2()}
+// 14 Dec 2026 (7): Low carb switch lives in Settings › Diet needs; it keeps calories and re-splits the macros, saved at once
+app.addEventListener('click',e=>{const b=e.target.closest('[data-lc]');if(!b||firstRun()||document.querySelector('.tgc'))return;e.stopPropagation();e.preventDefault();
+ const keep=sd;sd=clone(S);if(!sd.tgt)sd.tgt=suggest(sd);sd.lowCarb=!S.lowCarb;tgCalc('train');tgCalc('rest');tgCommit();
+ if(keep){keep.lowCarb=S.lowCarb;keep.tgt=clone(S.tgt);keep.mac=clone(S.mac);sd=keep}else sd=null;
+ flash(S.lowCarb?'Low carb on: carbs 100 g, fat fills the rest. Saved.':'Low carb off: fat back to your set share, carbs fill the rest. Saved.');render()},true);
 boot();
 }
 </script>
