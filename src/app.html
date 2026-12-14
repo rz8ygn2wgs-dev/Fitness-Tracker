@@ -360,6 +360,7 @@ h2{font-size:20px}h3{font-size:17px}
 .tgok:empty{display:none}.tgok{color:var(--green);font-weight:600}
 .tgmore{margin-top:10px}.tgmore summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .tgdisc{font-size:13px;border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+.tgplan{margin-top:0}.twc{border-left:4px solid var(--emb)}.twc .row{gap:8px}
 </style>
 </head>
 <body>
@@ -782,7 +783,7 @@ function itemOf(ref){const R=recRef(ref);if(!R)return null;
 const vegTarget=()=>S.sex==='f'?5:(+S.age||35)<=50?6:(+S.age||35)<=70?5.5:5;
 const fibreTarget=()=>S.sex==='f'?25:30;
 const genOpts=()=>({slots:{Breakfast:true,Lunch:true,Dinner:true,Snack:true,'Evening snack':true},lo:true,avoid:[],...(ui.gen||{}),goal:S.goal||ui.gen?.goal||'targets',needs:S.needs||ui.gen?.needs||[]});
-const GOALS=[['targets','My targets'],['lose','Lose fat'],['recomp','Lose fat, gain muscle'],['gain','Build muscle']],GMULT={targets:1,lose:0.85,recomp:0.9,gain:1.1};
+const GOALS=[['lose','Lose weight'],['recomp','Recomposition'],['gain','Gain muscle']],GMULT={targets:1,lose:1,recomp:1,gain:1};// goal now sets the daily targets (Your plan on Progress), so Build my week aims at the targets as they are
 const NEEDS=['Dairy free','Egg free','Nut free','Gluten free','Pescatarian','No red meat'];
 function itemText(x){const R=recRef(x.ref);if(!R)return '';if(R.rb)return(R.name+' '+R.rb.i.map(([,l])=>l.map(a=>a[0]).join(' ')).join(' ')).toLowerCase();if(R.mx)return(R.name+' '+R.mx.comps.map(c=>c[0]).join(' ')).toLowerCase();return R.name.toLowerCase()}
 function fitsNeeds(x,needs){if(!needs.length)return true;const t=itemText(x);
@@ -865,7 +866,7 @@ function reportCard(w){const R=weekReport(w);if(!R)return '';const ok=b=>b?'<spa
 function genCard(){const o=genOpts(),w=pw(),has=Object.keys(wkGet(w).s||{}).length;
  return `<div class="card next"><p class="ttl" style="margin:0">Build my week</p><p class="note" style="margin:2px 0 8px">One tap fills the week from the Recipe book and simple AFCD-based breakfasts and snacks, aiming for your targets in Settings and the Australian guidelines: 2–3 fish meals, no more than 455 g red meat, protein in every meal, plenty of veg and fibre.</p>
  ${ui.genOpen?`<div class="f"><label>Meals to plan</label><div class="chips">${SLOTS.map(sl=>`<button class="chip" data-gsl="${sl}" aria-pressed="${o.slots[sl]!==false}">${sl}</button>`).join('')}</div></div>
- <p class="note" style="margin:0 0 8px">Goal: <b>${esc((GOALS.find(g=>g[0]===o.goal)||GOALS[0])[1])}</b>${(o.needs||[]).length?` · ${esc(o.needs.join(', '))}`:''}. Change these in <a href="#setup">Settings</a>.</p>
+ <p class="note" style="margin:0 0 8px">Aims at your daily targets. Goal: <b>${esc((GOALS.find(g=>g[0]===o.goal)||['','not set'])[1])}</b> (change it in <a href="#body">Progress › Your plan</a>)${(o.needs||[]).length?` · ${esc(o.needs.join(', '))}`:''}. Dietary needs are in <a href="#setup">Settings</a>.</p>
  <div class="f"><label>Leave out</label><div class="chips">${MAINK.map(k=>`<button class="chip" data-gav="${k}" aria-pressed="${o.avoid.includes(k)}">${k}</button>`).join('')}</div></div>
  <label class="chk"><input type="checkbox" id="glo" ${o.lo?'checked':''}> Lunch is last night's leftovers (cook extra serves at dinner)</label>`:''}
  <div class="row" style="margin-top:6px"><button class="btn" data-gen="1">${has?'Build a new week':'Build my week'}</button><button class="btn q" data-genopt="1">${ui.genOpen?'Hide options':'Options'}</button></div>
@@ -900,7 +901,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='14 Dec 2026 (5)';
+const APP_VERSION='14 Dec 2026 (6)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1081,9 +1082,8 @@ const tfOpen=k=>!(ui.tclosed||[]).includes(k);
 app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.tf===undefined)return;const k=d.dataset.tf,c=new Set(ui.tclosed||[]);d.open?c.delete(k):c.add(k);ui.tclosed=[...c];saveUi()},true);
 // ---- goal and dietary needs, kept in Settings ----
 const cutKcal=()=>Math.round(((S.tgt||suggest(S)).train.kcal||0)*0.15);
-function goalCard(){const g=S.goal||ui.gen?.goal||'targets',nd=S.needs||ui.gen?.needs||[];
- return `<h2>Goal and diet</h2><div class="card"><div class="f"><label>Goal</label><div class="seg">${GOALS.map(([k,l])=>`<button class="chip" data-sgoal="${k}" aria-pressed="${g===k}">${l}</button>`).join('')}</div></div>
- <p class="note" style="margin:4px 0 8px">${g==='lose'?'Build my week aims 15% under your energy target, a steady rate of fat loss. Protein stays at your target to hold on to muscle.'+(cutKcal()>500?` <b>That's about ${cutKcal()} kcal a day, over 500.</b> Deficits past about 500 kcal a day tend to stop muscle gain (Murphy & Koehler 2022). Lose fat, gain muscle is gentler.`:''):g==='recomp'?'Build my week aims 10% under your energy target: a small deficit, so you can lose fat while still building muscle. Keep protein high (1.8–2.7 g per kg of body weight) and train each muscle about twice a week: it helps strength and spreads the sets out, while for size the weekly sets matter most. Check how it\'s going on the Progress tab, where waist and strength matter more than the scale.':g==='gain'?'Build my week aims 10% over your energy target, a lean gain. Pair it with regular strength training.':'Build my week uses your energy and macro targets as they are.'}</p>
+function goalCard(){const nd=S.needs||ui.gen?.needs||[];
+ return `<h2>Diet needs</h2><div class="card">
  <div class="f"><label>Dietary needs</label><div class="chips">${NEEDS.map(k=>`<button class="chip" data-sneed="${k}" aria-pressed="${nd.includes(k)}">${k}</button>`).join('')}</div></div>
  <p class="note" style="margin-bottom:0">Every recipe in the book is designed to be low FODMAP. Dietary needs are matched on ingredient names, so check labels for allergies.</p></div>`}
 app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
@@ -1759,7 +1759,7 @@ function vSetup(){if(!sd){sd=clone(S);if(!sd.tgt)sd.tgt=suggest(sd);if(!sd.drink
  <h2>Training week</h2><div class="card"><div class="f"><label>Training days</label><div class="chips">${[1,2,3,4,5,6,0].map(d=>`<button class="chip" data-td="${d}" aria-pressed="${(sd.trainDays||[]).includes(d)}">${DN[d]}</button>`).join('')}</div></div>
  <div class="row"><div class="f" style="max-width:14em"><label for="s_g">Strength sessions a week (goal)</label><input id="s_g" data-sd="weekGoal" type="number" inputmode="numeric" min="0" value="${esc(sd.weekGoal)}"></div></div>
  <p class="note">Training days get the training-day targets and meal plan. You can switch any single day with Change at the top.</p></div>
- ${tgCard()}
+ <h2>Goal and daily targets</h2><div class="card"><p class="note" style="margin-top:0">Your goal and the calorie and macro sliders are on <b>Progress › Your plan</b>, beside your weight trend.</p><a class="btn q" href="#body">Open Your plan</a></div>
  ${goalCard()}
  ${linksCard()}
  ${myFoodsCard()}
@@ -1806,7 +1806,7 @@ function keepPut(html,keep){const t=document.createElement('div');t.innerHTML=ht
 function render(){dropOldLinks();autoSess();const v=view(),a=document.activeElement?.id,kp=keepEl;keepEl=null;let body;
  if(state==='loading')body=`<div class="card" style="margin-top:16px"><p class="note" style="margin:0">Loading your tracker…</p></div>`;
  else if(v==='safety')body=vSafety();else if(firstRun()||v==='setup')body=firstRun()?vWizard():setFolds(vSetup());else if(v==='feedback')body=vFeedback();else if(v==='more')body=vMore();
- else body=v==='eat'?vEat():v==='training'?vTraining():v==='week'?vWeek():v==='body'?vBody2()+hkTrends():vToday2();
+ else body=v==='eat'?vEat():v==='training'?vTraining():v==='week'?vWeek():v==='body'?vBody2b()+hkTrends():vToday2();
  app.dataset.v=v;const html=hero(v)+`<div class="wrap">${status()}${body}${firstRun()?'':foot()}</div>`+cardHtml()+sheetHtml()+(undo?`<div class="toast" role="status"><span>${esc(undo.msg)}</span>${undo.fn?'<button id="undo">Undo</button>':''}</div>`:'');
  const kept=kp&&kp.isConnected&&document.activeElement===kp&&keepPut(html,kp);if(!kept)app.innerHTML=html;
  document.documentElement.classList.toggle('fdlock',!!SH);if(v==='body'&&state!=='loading')chart();if(!kept&&a&&a!=='addset'){const el=document.getElementById(a);if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')){el.focus();try{const n=el.value.length;el.setSelectionRange?.(n,n)}catch(e){}}}}
@@ -2267,7 +2267,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('[data-rview]');if(!t)
 // Targets: Mifflin-St Jeor maintenance, protein 2 g/kg. Default fat 30% of energy and carbs the rest.
 // "Low carb" is a choice a person makes (setup or Settings): carbs 100 g a day and fat the rest. Never the default.
 function suggest(s){const w=+s.weight0||80,h=+s.height||175,a=+s.age||35,b=10*w+6.25*h-5*a+(s.sex==='f'?-161:5),lc=!!s.lowCarb;
- const mk=(f,fl)=>{const kcal=Math.round(b*f/50)*50,P=Math.round(2*w);
+ const mk=(f,fl)=>{const m0=Math.round(b*f/25)*25,kcal=s.goal==='lose'?m0-500:s.goal==='recomp'?m0-250:s.goal==='gain'?Math.round(m0*1.1/25)*25:Math.round(b*f/50)*50,P=Math.round(2*w);
   if(lc){const C=Math.min(100,Math.max(0,Math.round((kcal-P*4)/4)));return{kcal,P,C,F:Math.max(0,Math.round((kcal-P*4-C*4)/9)),fl}}
   const F=Math.round(kcal*0.3/9);return{kcal,P,C:Math.max(0,Math.round((kcal-P*4-F*9)/4)),F,fl}};
  return{train:mk(1.55,r1(w*0.035+0.5)),rest:mk(1.35,r1(w*0.035))}}
@@ -2580,6 +2580,35 @@ app.addEventListener('click',e=>{if(!sd||firstRun()||!document.querySelector('.t
  if(b.id==='tgsave'){const tg={};for(const k of['train','rest']){const x=sd.tgt[k]||{};tg[k]={};for(const q of['kcal','P','C','F','fl']){const v=num(x[q]);if(v==null||v<0||(q==='kcal'&&!v)){ui.tgk=k;flash('Set calories and fluids for both training and rest days.');render();return}tg[k][q]=q==='fl'?r1(v):Math.round(v)}}
   tgMac('train');tgMac('rest');S={...S,tgt:tg,mac:clone(sd.mac),lowCarb:!!sd.lowCarb};sd.tgt=clone(tg);saveDoc('settings',S);tgMsg='✓ Saved. Today uses these targets now.';render();return}
 },true);
+// ======== 14 Dec 2026 (6): Your plan on Progress (goal + targets + weight-trend tweak) ========
+// Goal sets the calorie slider: lose = maintenance -500, recomp = -250, gain = +10% (Murphy 2022; Iraki 2019).
+// Tweak: weekly averages 3 weeks apart; outside the goal's band -> +/-150 kcal, only if accepted; snooze 14 days.
+const GDESC={lose:'Starts 500 kcal under maintenance. Aim: lose 0.5–1% of body weight a week.',recomp:'Starts 250 kcal under maintenance. Aim: weight roughly steady (up to 0.5% a week down) while you build muscle and lose fat.',gain:'Starts about 10% over maintenance. Aim: gain 0.25–0.5% of body weight a week.'};
+const GBAND={lose:[-1,-0.5],recomp:[-0.5,0.1],gain:[0.25,0.5]};
+function goalKcal(g,k){const m=tgMaint(k);return g==='lose'?m-500:g==='recomp'?m-250:g==='gain'?Math.round(m*1.1/25)*25:m}
+function tgEnsure(){if(!sd){sd=clone(S);if(!sd.drinks)sd.drinks=[]}if(!sd.tgt)sd.tgt=suggest(sd)}
+function tgCommit(){const tg={};for(const k of['train','rest']){const x=sd.tgt[k]||{};tg[k]={};for(const q of['kcal','P','C','F','fl']){const v=num(x[q]);tg[k][q]=q==='fl'?r1(v||0):Math.round(v||0)}}
+ tgMac('train');tgMac('rest');S={...S,tgt:tg,mac:clone(sd.mac),lowCarb:!!sd.lowCarb};sd.tgt=clone(tg);saveDoc('settings',S)}
+function twData(){const g=S.goal;if(!GBAND[g])return null;if(S.twSnooze&&today<S.twSnooze)return null;
+ const ks=Object.keys(DAYS).filter(k=>DAYS[k]&&DAYS[k].weight).sort();if(!ks.length||ks[0]>add(today,-21))return null;
+ const a1=rcWkAvg(today,x=>x.weight??null),a0=rcWkAvg(add(today,-21),x=>x.weight??null);if(!a1||!a0)return null;
+ const rate=(a1-a0)/a0*100/3,b=GBAND[g];return{a0,a1,rate,dir:rate<b[0]?1:rate>b[1]?-1:0}}
+function twCard(){const t=twData();if(!t)return '';const r=Math.abs(t.rate)<1?Math.abs(t.rate).toFixed(2):Math.abs(t.rate).toFixed(1),gl=(GOALS.find(x=>x[0]===S.goal)||['',''])[1].toLowerCase();
+ const mv=Math.abs(t.rate)<0.05?'Weight steady':(t.rate<0?'Down':'Up')+` about <b>${r}% a week</b>`;
+ return `<div class="card twc"><div class="tgrow" style="margin:0"><label>Last 3 weeks <span>${r1(t.a0)} → ${r1(t.a1)} kg</span></label></div><p style="margin:6px 0">${mv}.</p>
+ ${t.dir===0?`<p class="note" style="margin:0">✓ On track for your ${esc(gl)} goal. No change needed.</p>`:`<p class="note" style="margin:0 0 8px">${t.dir>0?`That's ${t.rate<0?'faster':'further'} than your ${esc(gl)} goal. Adding 150 kcal a day should ${t.rate<0?'slow it and protect muscle':'help'}.`:`That's slower than your ${esc(gl)} goal. Taking off 150 kcal a day should help.`}</p>
+ <div class="row"><button class="btn" data-tw="${t.dir}">${t.dir>0?'Add 150 kcal':'Take off 150 kcal'}</button><button class="chip" data-tw="0">Not now</button></div>`}</div>`}
+function planCard(){tgEnsure();const g=S.goal,gl=(GOALS.find(x=>x[0]===g)||['','No goal set'])[1],t=S.tgt||sd.tgt;
+ const goalSeg=`<div class="f"><label>Goal</label><div class="seg tgseg">${GOALS.map(([k,l])=>`<button class="chip" data-sgoal="${k}" aria-pressed="${g===k}">${l}</button>`).join('')}</div><p class="note" style="margin:6px 0 4px">${GDESC[g]||'Pick a goal and the calorie slider moves to a starting point for it.'}</p></div>`;
+ const card=tgCard().replace('<h2>Daily targets</h2>','').replace('<div class="card tgc">','<div class="card tgc tgplan">'+goalSeg);
+ return `${twCard()}<details class="fold" data-fold="prog-plan" ${FOLD.has('prog-plan')?'open':''}><summary>Your plan · ${esc(gl)} · ${tgN(t?.train?.kcal)} kcal<span class="car" aria-hidden="true">▾</span></summary>${card}</details>`}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-sgoal],[data-tw]');if(!b||!document.querySelector('.tgplan, .twc'))return;e.stopPropagation();e.preventDefault();tgEnsure();
+ if(b.dataset.sgoal){const g=b.dataset.sgoal;S={...S,goal:g};sd.goal=g;for(const k of['train','rest']){sd.tgt[k].kcal=goalKcal(g,k);tgCalc(k)}tgCommit();
+  tgMsg=`✓ Goal set. ${tgN(sd.tgt.train.kcal)} kcal on training days and ${tgN(sd.tgt.rest.kcal)} on rest days, saved. Fine-tune with the sliders.`;render();return}
+ if(b.dataset.tw!==undefined){const dir=+b.dataset.tw;if(dir){for(const k of['train','rest']){sd.tgt[k].kcal=(num(sd.tgt[k].kcal)||0)+150*dir;tgCalc(k)}tgCommit();tgMsg=`✓ ${dir>0?'Added':'Took off'} 150 kcal on training and rest days. Check again in 2 weeks.`;FOLD.add('prog-plan')}
+  S={...S,twSnooze:add(today,14)};saveDoc('settings',S);if(!dir)flash('OK. The app will check again in 2 weeks.');render();return}
+},true);
+function vBody2b(){return planCard()+vBody2()}
 boot();
 }
 </script>
