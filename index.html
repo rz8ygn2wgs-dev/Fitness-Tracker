@@ -361,6 +361,7 @@ h2{font-size:20px}h3{font-size:17px}
 .tgmore{margin-top:10px}.tgmore summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .tgdisc{font-size:13px;border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
 .tgplan{margin-top:0}.twc{border-left:4px solid var(--emb)}.twc .row{gap:8px}
+.psub{font-size:15px;margin:14px 0 6px;color:var(--mute);text-transform:none}.sfold .psub:first-child{margin-top:4px}
 </style>
 </head>
 <body>
@@ -901,7 +902,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='14 Dec 2026 (7)';
+const APP_VERSION='14 Dec 2026 (8)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1083,7 +1084,7 @@ app.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.tf===undefined)
 // ---- goal and dietary needs, kept in Settings ----
 const cutKcal=()=>Math.round(((S.tgt||suggest(S)).train.kcal||0)*0.15);
 function goalCard(){const nd=S.needs||ui.gen?.needs||[];
- return `<h2>Diet needs</h2><div class="card">
+ return `<h3 class="psub">Diet needs</h3><div class="card">
  <div class="row" style="margin:0 0 10px;align-items:center"><button class="chip" data-lc="1" aria-pressed="${!!S.lowCarb}">Low carb</button><span class="note" style="margin:0;flex:1">Carbs stay at 100 g a day and fat fills the rest of your calories. Your calories stay the same.</span></div>
  <div class="f"><label>Dietary needs</label><div class="chips">${NEEDS.map(k=>`<button class="chip" data-sneed="${k}" aria-pressed="${nd.includes(k)}">${k}</button>`).join('')}</div></div>
  <p class="note" style="margin-bottom:0">Every recipe in the book is designed to be low FODMAP. Dietary needs are matched on ingredient names, so check labels for allergies.</p></div>`}
@@ -1753,15 +1754,16 @@ const ROS={};function chart1(id,get,rk){const s=document.getElementById(id);if(!
 function vSetup(){if(!sd){sd=clone(S);if(!sd.tgt)sd.tgt=suggest(sd);if(!sd.drinks)sd.drinks=[]}const fr=!S.setup;
  const tcard=(k,lab)=>`<div class="card"><b>${lab}</b><div class="row" style="margin-top:6px">${[['kcal','Energy (kcal)'],['P','Protein (g)'],['C','Carbs (g)'],['F','Fat (g)'],['fl','Fluids (L)']].map(([q,l])=>`<div class="f"><label for="t_${k}_${q}">${l}</label><input id="t_${k}_${q}" data-sdt="${k}.${q}" type="number" inputmode="decimal" step="any" min="0" value="${esc(sd.tgt[k][q])}"></div>`).join('')}</div></div>`;
  return `${fr?`<div class="card next" style="margin-top:16px"><p class="ttl" style="margin:0 0 4px">Thanks for testing</p><p style="margin:0">Enter a few details and the tracker works out starting targets for you. Everything you log stays on this device, in this browser. Nothing is sent to anyone, including the person who shared the app with you. To move to another device, copy a backup in Settings.</p></div>`:''}
- <h2>About you</h2><div class="card"><div class="row"><div class="f w"><label for="s_name">First name (optional)</label><input id="s_name" data-sd="name" value="${esc(sd.name)}"></div></div>
+ <h2>Your profile</h2><h3 class="psub">About you</h3><div class="card"><div class="row"><div class="f w"><label for="s_name">First name (optional)</label><input id="s_name" data-sd="name" value="${esc(sd.name)}"></div></div>
  <div class="f" style="margin-top:8px"><label>Sex (for the energy maths)</label><div class="seg"><button class="chip" data-sx="m" aria-pressed="${sd.sex!=='f'}">Male</button><button class="chip" data-sx="f" aria-pressed="${sd.sex==='f'}">Female</button></div></div>
  <div class="row" style="margin-top:8px"><div class="f"><label for="s_age">Age</label><input id="s_age" data-sd="age" type="number" inputmode="numeric" value="${esc(sd.age)}"></div><div class="f"><label for="s_h">Height (cm)</label><input id="s_h" data-sd="height" type="number" inputmode="decimal" value="${esc(sd.height)}"></div><div class="f"><label for="s_w">Weight (kg)</label><input id="s_w" data-sd="weight0" type="number" inputmode="decimal" step="0.1" value="${esc(sd.weight0)}"></div></div>
  <p class="note">Weight here is a starting point. Log weigh-ins on the Progress tab and the maths uses your latest one.</p></div>
- <h2>Training week</h2><div class="card"><div class="f"><label>Training days</label><div class="chips">${[1,2,3,4,5,6,0].map(d=>`<button class="chip" data-td="${d}" aria-pressed="${(sd.trainDays||[]).includes(d)}">${DN[d]}</button>`).join('')}</div></div>
+ <h3 class="psub">Training week</h3><div class="card"><div class="f"><label>Training days</label><div class="chips">${[1,2,3,4,5,6,0].map(d=>`<button class="chip" data-td="${d}" aria-pressed="${(sd.trainDays||[]).includes(d)}">${DN[d]}</button>`).join('')}</div></div>
  <div class="row"><div class="f" style="max-width:14em"><label for="s_g">Strength sessions a week (goal)</label><input id="s_g" data-sd="weekGoal" type="number" inputmode="numeric" min="0" value="${esc(sd.weekGoal)}"></div></div>
  <p class="note">Training days get the training-day targets and meal plan. You can switch any single day with Change at the top.</p></div>
- <h2>Goal and daily targets</h2><div class="card"><p class="note" style="margin-top:0">Your goal and the calorie and macro sliders are on <b>Progress › Your plan</b>, beside your weight trend.</p><a class="btn q" href="#body">Open Your plan</a></div>
+ <h3 class="psub">Goal and daily targets</h3><div class="card"><p class="note" style="margin-top:0">Your goal and the calorie and macro sliders are on <b>Progress › Your plan</b>, beside your weight trend.</p><a class="btn q" href="#body">Open Your plan</a></div>
  ${goalCard()}
+ <p class="note" style="margin:10px 0 0">Changes to your details and training week are kept when you tap <b>Save settings</b> at the bottom. Diet needs and Low carb save as you tap them.</p>
  ${linksCard()}
  ${myFoodsCard()}
  
