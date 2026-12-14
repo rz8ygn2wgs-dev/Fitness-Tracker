@@ -343,6 +343,23 @@ h2{font-size:20px}h3{font-size:17px}
 .pxa{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:15px;color:var(--ink);padding:0 4px;text-align:left;cursor:pointer}
 .pxa i{font-style:normal;font-weight:600;color:var(--embT,#C2410C);white-space:nowrap}.pxa[disabled]{cursor:default}.pxa[disabled] i{color:var(--mute)}
 .pxg>summary{min-height:48px;display:flex;justify-content:space-between;align-items:center;font-weight:600;cursor:pointer;border-bottom:1px solid var(--line);list-style:none}.pxg>summary::-webkit-details-marker{display:none}.pxg>summary small{color:var(--mute);font-weight:400}
+/* 14 Dec 2026 (5): daily targets sliders */
+.tgseg{margin:0 0 10px}.tgseg .chip{height:44px;font-weight:600}
+.tgbig{color:var(--mute);font-size:15px}.tgbig b{font-size:34px;color:var(--ink);margin-right:4px;font-variant-numeric:tabular-nums}
+.tgr{width:100%;height:44px;accent-color:var(--emb);margin:2px 0 0}
+.tgband{height:6px;border-radius:3px;background:var(--line);position:relative;margin:-8px 0 6px}
+.tgband span{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--emb) 40%,transparent);border:1px solid var(--emb);border-radius:3px}
+.tgticks{position:relative;height:44px;font-size:12px;color:var(--mute);overflow:visible}
+.tgticks i{position:absolute;top:0;transform:translateX(-50%);font-style:normal;white-space:nowrap}
+.tgticks i::before{content:'';display:block;width:2px;height:8px;background:var(--mute);margin:0 auto 2px}
+.tgticks i.mt::before{background:var(--emb);height:22px}.tgticks i.mt{color:var(--ink)}
+.tgrow{margin-top:12px}.tgrow label{display:flex;justify-content:space-between;font-weight:600}.tgrow label span{font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
+.tgm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;text-align:center}.tgm b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.tgm span{font-size:12px;color:var(--mute)}
+.tgbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:10px;background:var(--line)}.tgbar i{display:block}
+.tgw{border-left:4px solid var(--amber);background:color-mix(in srgb,var(--amber) 12%,transparent);padding:8px 10px;border-radius:8px;font-size:14px;margin-top:8px}.tgw.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.tgok:empty{display:none}.tgok{color:var(--green);font-weight:600}
+.tgmore{margin-top:10px}.tgmore summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.tgdisc{font-size:13px;border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -883,7 +900,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='14 Dec 2026 (4)';
+const APP_VERSION='14 Dec 2026 (5)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1455,9 +1472,9 @@ app.addEventListener('click',e=>{const t=e.target.closest('[data-eqadd],[data-eq
  if(t.dataset.eqadd){ui.eq='';saveUi();SH={mode:'add',meal:nextMeal(),q:''};fdAnim=true;fdPick(t.dataset.eqadd);fdAnim=false;return}
  const r=RBI[t.dataset.eqrec];if(!r)return;ui.es='rec';ui.eq='';ui.rq='';ed={rb:r.id};saveUi();render();setTimeout(()=>document.querySelector('[data-rbo="'+r.id+'"]')?.scrollIntoView({block:'start'}),60)});
 // ---- Settings in folds ----
-function setFolds(h){const parts=h.split(/(?=<h2[\s>])/);const head=parts[0].startsWith('<h2')?'':parts.shift();
+function setFolds(h0){const[h,tail='']=String(h0).split('<!--TAIL-->');const parts=h.split(/(?=<h2[\s>])/);const head=parts[0].startsWith('<h2')?'':parts.shift();
  return `<div class="row" style="margin:0 0 12px"><button class="btn q" data-bknow="1">Back up now</button><a class="btn q" href="#safety">Health and safety</a></div>`+head+parts.map(p=>{const m=p.match(/^<h2[^>]*>([\s\S]*?)<\/h2>/);if(!m)return p;const t=m[1].replace(/<[^>]+>/g,'').trim(),k='set-'+t.toLowerCase().replace(/[^a-z]+/g,'-');
-  return `<details class="fold sfold" data-fold="${k}" ${FOLD.has(k)?'open':''}><summary>${m[1]}<span class="car" aria-hidden="true">▾</span></summary>${p.slice(m[0].length)}</details>`}).join('')}
+  return `<details class="fold sfold" data-fold="${k}" ${FOLD.has(k)?'open':''}><summary>${m[1]}<span class="car" aria-hidden="true">▾</span></summary>${p.slice(m[0].length)}</details>`}).join('')+tail}
 // ======== 3 Dec (2): everything starts folded; compact Week, Recipes and Shop ========
 // Folds start closed every time the app opens; anything opened stays open until the app is closed.
 try{FOLD.clear();ui.fold=[];ui.topen=[];ui.rep=false;ui.xopen=false;ui.genOpen=false;ui.wkopt=false;ui.rt=ui.rt||null;saveUi()}catch(e){}
@@ -1742,9 +1759,7 @@ function vSetup(){if(!sd){sd=clone(S);if(!sd.tgt)sd.tgt=suggest(sd);if(!sd.drink
  <h2>Training week</h2><div class="card"><div class="f"><label>Training days</label><div class="chips">${[1,2,3,4,5,6,0].map(d=>`<button class="chip" data-td="${d}" aria-pressed="${(sd.trainDays||[]).includes(d)}">${DN[d]}</button>`).join('')}</div></div>
  <div class="row"><div class="f" style="max-width:14em"><label for="s_g">Strength sessions a week (goal)</label><input id="s_g" data-sd="weekGoal" type="number" inputmode="numeric" min="0" value="${esc(sd.weekGoal)}"></div></div>
  <p class="note">Training days get the training-day targets and meal plan. You can switch any single day with Change at the top.</p></div>
- <h2>Daily targets</h2><div class="tg">${tcard('train','Training day')}${tcard('rest','Rest day')}</div>
- <div class="row" style="margin-top:6px"><button class="chip" id="sdsug">Suggest from my details</button><button class="chip" data-lc="1" aria-pressed="${!!sd.lowCarb}">Low carb</button></div>
- <p class="note">Suggestions: energy at about maintenance (Mifflin-St Jeor resting rate × 1.55 on training days, × 1.35 on rest days), protein 2 g per kg, fat 30% of energy, carbs the rest (or carbs 100 g and fat the rest if you pick Low carb), fluids 35 ml per kg plus 0.5 L on training days. For fat loss, most people take 10–20% off the energy. Change any number to suit you.</p>
+ ${tgCard()}
  ${goalCard()}
  ${linksCard()}
  ${myFoodsCard()}
@@ -1756,7 +1771,7 @@ function vSetup(){if(!sd){sd=clone(S);if(!sd.tgt)sd.tgt=suggest(sd);if(!sd.drink
  ${(sd.drinks||[]).length<4?'<button class="chip" id="sdadd" style="margin-top:10px">Add a drink</button>':''}</div>
  ${backupCard(fr)}
  ${fr?'':wipeCard()}
- <p class="note" style="text-align:center;margin-top:18px">The Long Game · version ${APP_VERSION}${isLive?` · <button class="chip" id="updchk" style="height:32px;font-size:13px">Check for updates</button>`:''}</p>${updMsg?`<p class="note" style="text-align:center">${esc(updMsg)}</p>`:''}
+ <!--TAIL--><p class="note" style="text-align:center;margin-top:18px">The Long Game · version ${APP_VERSION}${isLive?` · <button class="chip" id="updchk" style="height:32px;font-size:13px">Check for updates</button>`:''}</p>${updMsg?`<p class="note" style="text-align:center">${esc(updMsg)}</p>`:''}
  <div class="row" style="margin-top:16px"><button class="btn" id="sdsave">${fr?'Start tracking':'Save settings'}</button>${fr?'':'<button class="btn q" id="sdcancel">Cancel</button>'}</div>`}
 function backupCard(fr){if(fr)return `<details class="card" style="margin-top:16px"><summary>Already using the tracker on another device? Restore a backup</summary><div class="f"><label for="bkin">Paste a backup here</label><textarea id="bkin" placeholder="Paste the whole backup text"></textarea></div><div class="row" style="margin-top:8px"><button class="btn q" id="bkrest">Restore</button><label class="btn q" for="bkfile">Or choose a backup file</label><input id="bkfile" type="file" accept=".json,.txt,application/json,text/plain" style="display:none"></div></details>`;
  return `<h2 id="backup">Backup and restore</h2><div class="card"><p class="note" style="margin-top:0">${state==='local'?'Your data lives only in this browser, on this device. Copy a backup and keep it somewhere safe (Notes, an email to yourself). It also moves your data to another device: paste it in there and tap Restore.':'A copy of everything you\'ve logged, to keep somewhere safe or move to another device.'}</p>
@@ -1880,7 +1895,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
  if(t.id==='sdcancel'){sd=null;location.hash='today';return}
  if(t.id==='sdsave'){const n=k=>num(sd[k]);if(!(n('age')>0&&n('height')>0&&n('weight0')>0)){flash('Enter your age, height and weight.');return}
   const tg={};for(const k of['train','rest']){tg[k]={};for(const q of['kcal','P','C','F','fl']){const v=num(sd.tgt[k][q]);if(v==null||v<0){flash('Fill in every daily target, or tap Suggest from my details.');return}tg[k][q]=q==='fl'?r1(v):Math.round(v)}}
-  S={...S,name:String(sd.name||'').trim(),sex:sd.sex==='f'?'f':'m',age:Math.round(n('age')),height:r1(n('height')),weight0:r1(n('weight0')),trainDays:sd.trainDays||[],weekGoal:Math.max(0,Math.round(n('weekGoal')??0)),tgt:tg,lowCarb:!!sd.lowCarb,
+  S={...S,name:String(sd.name||'').trim(),sex:sd.sex==='f'?'f':'m',age:Math.round(n('age')),height:r1(n('height')),weight0:r1(n('weight0')),trainDays:sd.trainDays||[],weekGoal:Math.max(0,Math.round(n('weekGoal')??0)),tgt:tg,lowCarb:!!sd.lowCarb,mac:clone(sd.mac||S.mac||{}),
    drinks:(sd.drinks||[]).map(x=>({n:String(x.n||'').trim(),ml:Math.round(num(x.ml)||0),...(x.f&&findFood(x.f)?{f:String(x.f),a:num(x.a)}:{})})).filter(x=>x.n&&x.ml>0).slice(0,4),since:S.since||Date.now(),setup:true};
   sd=null;saveDoc('settings',S);if(location.hash!=='#today')location.hash='today';else render();window.scrollTo?.(0,0);return}
  // backup
@@ -2510,6 +2525,61 @@ function pdragEnd(){if(!pdrag)return;const {list}=pdrag;pdrag.row.classList.remo
  const order=[...list.querySelectorAll('.pxr')].map(r=>+r.dataset.pxi),old=ed.prog.ex;ed.prog.name=val('prn')||ed.prog.name;
  if(order.length===old.length&&order.some((v,i)=>v!==i)){ed.prog.ex=order.map(i=>old[i]);}render()}
 window.addEventListener('pointerup',pdragEnd,true);window.addEventListener('pointercancel',pdragEnd,true);
+// ======== 14 Dec 2026 (5): Daily targets calculator with sliders ========
+// Calories slider; protein in g/kg (stays put), fat as % of energy (20-40), carbs fill the rest.
+// Low carb: carbs 100 g, fat fills the rest. Save targets writes straight to S, so Today updates at once.
+let tgMsg='';
+const TGK=()=>ui.tgk==='rest'?'rest':'train',tgN=v=>Math.round(+v||0).toLocaleString('en-AU');
+function tgW(){const ks=Object.keys(DAYS).filter(k=>DAYS[k]&&DAYS[k].weight).sort();return ks.length?+DAYS[ks[ks.length-1]].weight:(num(sd&&sd.weight0)||+S.weight0||80)}
+function tgBmr(){const s=sd||S,w=tgW(),h=num(s.height)||175,a=num(s.age)||35;return 10*w+6.25*h-5*a+(s.sex==='f'?-161:5)}
+const tgMaint=k=>Math.round(tgBmr()*(k==='rest'?1.35:1.55)/25)*25;
+function tgMac(k){if(!sd.mac)sd.mac=clone(S.mac||{});if(!sd.mac[k]){const t=sd.tgt[k]||{},w=tgW(),kc=num(t.kcal)||0,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+  sd.mac[k]={pk:cl(Math.round((num(t.P)||2*w)/w*10)/10,1.2,2.4),fp:cl(kc?Math.round((num(t.F)||0)*9/kc*100):30,20,40)}}return sd.mac[k]}
+function tgCalc(k){const t=sd.tgt[k]||{},m=tgMac(k),w=tgW(),kc=Math.round(num(t.kcal)||0),P=Math.round(m.pk*w);let C,F;
+ if(sd.lowCarb){C=Math.max(0,Math.min(100,Math.round((kc-P*4)/4)));F=Math.max(0,Math.round((kc-P*4-C*4)/9))}
+ else{F=Math.round(kc*m.fp/100/9);C=Math.max(0,Math.round((kc-P*4-F*9)/4))}
+ sd.tgt[k]={...t,kcal:kc,P,C,F}}
+function tgDef(k){const kc=num(sd.tgt[k].kcal)||0,mt=tgMaint(k),d=mt-kc;
+ return d>0?`${tgN(d)} kcal under maintenance (${Math.round(d/mt*100)}%)`:d<0?`${tgN(-d)} kcal over maintenance`:'At maintenance'}
+function tgPl(k){const P=num(sd.tgt[k].P)||0;return `${(P/tgW()).toFixed(1)} g/kg · ${tgN(P)} g`}
+function tgFl(k){const t=sd.tgt[k],F=num(t.F)||0,kc=num(t.kcal)||0;return `${kc?Math.round(F*9/kc*100):0}% · ${tgN(F)} g${sd.lowCarb?' (fills the rest)':''}`}
+function tgOut(k){const t=sd.tgt[k],P=num(t.P)||0,C=num(t.C)||0,F=num(t.F)||0,kc=num(t.kcal)||0,e=P*4+C*4+F*9,tot=e||1,b=tgBmr(),mt=tgMaint(k),w=[];
+ if(kc&&kc<b)w.push(['bad',`Below your resting burn (${tgN(b)} kcal). Not advised without medical supervision.`]);
+ else if(mt-kc>500)w.push(['','More than 500 kcal under maintenance. Bigger deficits make it harder to keep muscle.']);
+ if(!sd.lowCarb&&C===0)w.push(['','No room left for carbs. Raise calories, or lower protein or fat.']);
+ if(sd.lowCarb&&kc){const fp=F*9/kc*100;if(fp<20)w.push(['','Fat is under 20% of energy. Raise calories or lower protein.']);else if(fp>60)w.push(['','Fat is over 60% of energy. Lower calories or raise protein.'])}
+ return `<div class="tgm"><div><b>${tgN(P)}</b><span>Protein g</span></div><div><b>${tgN(C)}</b><span>Carbs g</span></div><div><b>${tgN(F)}</b><span>Fat g</span></div></div>
+ <div class="tgbar" aria-hidden="true"><i style="width:${P*4/tot*100}%;background:var(--cP)"></i><i style="width:${C*4/tot*100}%;background:var(--cC)"></i><i style="width:${F*9/tot*100}%;background:var(--cF)"></i></div>
+ <p class="note" style="margin-top:6px">Protein ${tgN(P*4)} + carbs ${tgN(C*4)} + fat ${tgN(F*9)} = ${tgN(e)} kcal</p>${w.map(([c,x])=>`<div class="tgw ${c}">${x}</div>`).join('')}`}
+function tgCard(){if(!sd.tgt)sd.tgt=suggest(sd);if(!sd.lowCarb&&!sd._lcChk){sd._lcChk=1;const lk=['train','rest'].every(q=>{const x=sd.tgt[q]||{},kc=num(x.kcal)||0;return kc&&num(x.C)<=100&&(num(x.F)||0)*9/kc>0.4});if(lk)sd.lowCarb=true}const k=TGK(),t=sd.tgt[k],m=tgMac(k),w=tgW(),b=Math.round(tgBmr()),mt=tgMaint(k),lo=1200,hi=4500,pos=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),lc=!!sd.lowCarb;
+ return `<h2>Daily targets</h2><div class="card tgc">
+ <div class="seg tgseg" role="group" aria-label="Day type"><button class="chip" data-tgk="train" aria-pressed="${k==='train'}">Training day</button><button class="chip" data-tgk="rest" aria-pressed="${k==='rest'}">Rest day</button></div>
+ <div class="tgbig"><b id="tgkv">${tgN(t.kcal)}</b> kcal a day</div>
+ <input type="range" class="tgr" data-tgm="kcal" min="${lo}" max="${hi}" step="25" value="${num(t.kcal)||mt}" aria-label="Daily energy in kcal">
+ <div class="tgband"><span style="left:${pos(mt-500)}%;width:${pos(mt)-pos(mt-500)}%"></span></div>
+ <div class="tgticks"><i style="left:${pos(b)}%">Resting ${tgN(b)}</i><i style="left:${pos(mt)}%" class="mt">Maintain ${tgN(mt)}</i></div>
+ <p class="note" id="tgdef" style="margin-top:2px">${tgDef(k)}</p>
+ <p class="note" style="margin-top:0">The orange band runs from maintenance down to 500 kcal under it, a steady range for losing fat while keeping muscle.</p>
+ <div class="tgrow"><label>Protein <span id="tgpl">${tgPl(k)}</span></label><input type="range" class="tgr" data-tgm="pk" min="1.2" max="2.4" step="0.1" value="${m.pk}" aria-label="Protein in grams per kg of body weight"></div>
+ <p class="note" style="margin-top:0">Set by body weight (${r1(w)} kg, your latest weigh-in), so it stays put when you move calories.</p>
+ <div class="tgrow"${lc?' style="opacity:.55"':''}><label>Fat <span id="tgfl">${tgFl(k)}</span></label><input type="range" class="tgr" data-tgm="fp" min="20" max="40" step="1" value="${m.fp}"${lc?' disabled':''} aria-label="Fat as a percentage of energy"></div>
+ <div class="row" style="margin-top:8px;align-items:center"><button class="chip" data-lc="1" aria-pressed="${lc}">Low carb</button><span class="note" style="margin:0;flex:1">${lc?'Carbs 100 g, fat fills the rest.':'Carbs fill the rest. Tap for carbs 100 g.'}</span></div>
+ <div id="tgout">${tgOut(k)}</div>
+ <div class="f" style="max-width:10em;margin-top:10px"><label for="t_${k}_fl">Fluids (L)</label><input id="t_${k}_fl" data-sdt="${k}.fl" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(t.fl)}"></div>
+ <div class="row" style="margin-top:12px"><button class="btn" id="tgsave">Save targets</button><button class="chip" id="sdsug">Reset to suggested</button></div>
+ <p class="note tgok" id="tgmsg">${esc(tgMsg)}</p>
+ <details class="tgmore"><summary>How it works</summary><p class="note">Maintenance is your resting burn (Mifflin-St Jeor, from your age, height and latest weight) × 1.55 on training days and × 1.35 on rest days. Protein defaults to 2.0 g per kg: gains in muscle level off around 1.6 g/kg, and more helps keep muscle in a deficit (Morton 2018, <a href="https://doi.org/10.1136/bjsports-2017-097608" target="_blank" rel="noopener">doi</a>; ISSN 2017, <a href="https://doi.org/10.1186/s12970-017-0177-8" target="_blank" rel="noopener">doi</a>; Helms 2014, <a href="https://doi.org/10.1186/1550-2783-11-20" target="_blank" rel="noopener">doi</a>). Older adults do better at the higher end (PROT-AGE, Bauer 2013, <a href="https://doi.org/10.1016/j.jamda.2013.05.021" target="_blank" rel="noopener">doi</a>). Deficits beyond about 500 kcal a day make muscle gain harder (Murphy 2022, <a href="https://doi.org/10.1111/sms.14075" target="_blank" rel="noopener">doi</a>). Fat stays at 20% of energy or more, in line with the Australian 20–35% range; very low fat diets lower testosterone in men (Whittaker 2021, <a href="https://doi.org/10.1016/j.jsbmb.2021.105878" target="_blank" rel="noopener">doi</a>). Fluids: about 35 ml per kg, plus 0.5 L on training days.</p></details>
+ <p class="note tgdisc">General guide only. These targets are estimates from published research for healthy adults. They aren't medical or dietetic advice and don't suit everyone, for example during pregnancy, with kidney disease, diabetes or an eating disorder, or under 18. Check with your GP or an Accredited Practising Dietitian before making big changes, and adjust to how you're going.</p></div>`}
+function tgDraw(k){const s=(i,h)=>{const el=document.getElementById(i);if(el)el.innerHTML=h};s('tgkv',tgN(sd.tgt[k].kcal));s('tgdef',tgDef(k));s('tgpl',tgPl(k));s('tgfl',tgFl(k));s('tgout',tgOut(k));s('tgmsg','')}
+app.addEventListener('input',e=>{const t=e.target,q=t.dataset&&t.dataset.tgm;if(!q||!sd||!sd.tgt)return;const k=TGK(),m=tgMac(k),v=+t.value;
+ if(q==='kcal')sd.tgt[k].kcal=v;else m[q]=v;tgCalc(k);tgMsg='';tgDraw(k)});
+app.addEventListener('click',e=>{if(!sd||firstRun()||!document.querySelector('.tgc'))return;const b=e.target.closest('[data-tgk],[data-lc],#tgsave,#sdsug');if(!b)return;e.stopPropagation();e.preventDefault();
+ if(b.dataset.tgk){ui.tgk=b.dataset.tgk;render();return}
+ if(b.dataset.lc){sd.lowCarb=!sd.lowCarb;tgCalc('train');tgCalc('rest');tgMsg='';render();return}
+ if(b.id==='sdsug'){sd.tgt=suggest({...sd,weight0:tgW()});sd.mac={train:{pk:2,fp:30},rest:{pk:2,fp:30}};tgCalc('train');tgCalc('rest');tgMsg='Reset to suggested. Tap Save targets to keep them.';render();return}
+ if(b.id==='tgsave'){const tg={};for(const k of['train','rest']){const x=sd.tgt[k]||{};tg[k]={};for(const q of['kcal','P','C','F','fl']){const v=num(x[q]);if(v==null||v<0||(q==='kcal'&&!v)){ui.tgk=k;flash('Set calories and fluids for both training and rest days.');render();return}tg[k][q]=q==='fl'?r1(v):Math.round(v)}}
+  tgMac('train');tgMac('rest');S={...S,tgt:tg,mac:clone(sd.mac),lowCarb:!!sd.lowCarb};sd.tgt=clone(tg);saveDoc('settings',S);tgMsg='✓ Saved. Today uses these targets now.';render();return}
+},true);
 boot();
 }
 </script>
