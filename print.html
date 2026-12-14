@@ -24,7 +24,7 @@ li::before{content:'';flex:0 0 16px;height:16px;margin-top:3px;border:1.5px soli
 </head>
 <body>
 <main>
-<div class="bar"><button id="go" type="button">Print</button></div>
+<div class="bar"><button id="go" type="button">Print</button><a id="back" href="./" style="height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 16px system-ui,-apple-system,sans-serif;display:inline-flex;align-items:center;text-decoration:none">Back to the app</a></div>
 <p class="note">On iPhone you can also tap Share, then Print.</p>
 <div class="sheet" id="list"><p>No list here. Open it from Eat › Shop › Print list in The Long Game.</p></div>
 </main>
@@ -42,6 +42,8 @@ li::before{content:'';flex:0 0 16px;height:16px;margin-top:3px;border:1.5px soli
       var h2=document.createElement('h2');h2.textContent=l.trim();box.appendChild(h2);ul=null;
     });
   }
+  var back=document.getElementById('back');try{if(document.referrer&&/\/adam\//.test(document.referrer))back.href='./adam/'}catch(e){}
+  back.addEventListener('click',function(e){if(history.length>1){e.preventDefault();history.back()}});
   document.getElementById('go').addEventListener('click',function(){window.print()});
 })();
 </script>
