@@ -521,6 +521,8 @@ function rIng(r,v){const L=r.i.map(([h,l])=>[h,l.map(x=>[x[0],x[1],x[2],''])]);i
   else{let g=L.find(([h])=>h===c.g);if(!g){g=[c.g,[]];L.push(g)}g[1].push([c.to[0],c.to[1],c.to[2],'add'])}});return L}
 const verR=r=>r.vr?{...r,i:rIng(r,curV(r)).map(([h,l])=>[h,l.filter(x=>x[3]!=='gone').map(x=>x.slice(0,3))]),_v:null}:r;
 const rbFoodRows=r=>[[r.t,'1 serve',r.m[0],r.m[1],r.m[2],r.m[3],r.m[4],'serves',1,'rb',+r.fl||0],...(r.vr?['lf','lc'].map(v=>[r.t+VSUF[v],'1 serve',...r.vr[v].m,'serves',1,'rb',+r.fl||0]):[])];
+const RBOX=location.pathname.includes('/adam/')?'../recipes/':'recipes/';
+const printBtn=r=>`<p style="margin:10px 0 0"><a class="btn q" href="${RBOX}#r=${encodeURIComponent(r.id)}&v=${curV(r)}&p=1" target="_blank" rel="noopener">Print this recipe</a></p>`;
 function verSwitch(r){if(!r.vr)return '';const v=curV(r),m=vM(r,v);
  return `<div class="seg rver" role="group" aria-label="Recipe version">${VERS.map(([k,l])=>`<button class="chip" data-rver="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>
  <p class="note" style="margin:4px 2px 8px">${v==='std'?'With rice, potato or pasta.':v==='lf'?'Leaner cuts and less added fat.':'No rice, potato or pasta.'} Per serve: <b>${Math.round(m[0])} kcal</b> · P ${Math.round(m[1])} g · C ${Math.round(m[2])} g · F ${Math.round(m[3])} g · fibre ${Math.round(m[4])} g</p>`}
@@ -647,7 +649,7 @@ function vRecipes(){const q=(ui.rq||'').trim().toLowerCase(),kf=ui.rk||'All',w=p
  <div class="chips">${['All',...KINDS].map(x=>`<button class="chip" data-rbk="${x}" aria-pressed="${kf===x}">${x}</button>`).join('')}</div></div>
  ${list.map((r,i)=>{const o=ed.rb===r.id,g=kindOf(r.k),hd=i===0||kindOf(list[i-1].k)!==g?grpHead(g,cnt[g]):'';return hd+`<div class="card rbc"><button class="rbh" data-rbo="${esc(r.id)}" aria-expanded="${o}"><b>${esc(r.t)}</b><small>${esc(r.s)}</small><small>${Math.round(r.m[0])} kcal · P ${r1(r.m[1])} g · C ${r1(r.m[2])} g · F ${r1(r.m[3])} g · fibre ${r1(r.m[4])} g a serve</small></button>
  ${o?`<div class="rbb"><div class="chips">${r.pl.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}</div>
- ${verSwitch(r)}${perServeBox(verR(r))}${rIngHtml(r)}
+ ${verSwitch(r)}${perServeBox(verR(r))}${rIngHtml(r)}${printBtn(r)}
  ${r.st.map(([h,l])=>`<h3>${h?esc(h)+': method':'Method'}</h3><ol class="mth">${l.map(s=>`<li>${md(s)}</li>`).join('')}</ol>`).join('')}
  ${r.tp.map(([h,l])=>`<details><summary>${esc(h)}</summary>${l.map(s=>`<p class="note" style="margin:4px 0">${md(s)}</p>`).join('')}</details>`).join('')}
  <div class="row" style="margin-top:10px"><div class="f"><label for="rbd">Day (week of ${nice(w)})</label><select id="rbd">${[...Array(7)].map((_,i)=>`<option value="${i}" ${+(ui.rbd??0)===i?'selected':''}>${nice(add(w,i))}</option>`).join('')}</select></div>
@@ -725,7 +727,7 @@ app.addEventListener('change',e=>{const t=e.target,ds=t.dataset,w=pw();
 app.addEventListener('input',e=>{const t=e.target;if(t.id==='mq'){ui.mq=t.value;keepEl=t;render();return}if(t.id==='rbq'){ui.rq=t.value;ed={};keepEl=t;render();return}});
 // ---- recipe cards, opened from anywhere a recipe name shows ----
 let rcard=null;
-function cardRef(name){const r=RB.find(x=>x.t===name||x.t===String(name).replace(/ \((low fat|low carb)\)$/,''));if(r)return 'rb:'+r.id;const m=MIX.find(x=>x.name===name);if(m)return 'mx:'+m.id;const y=recipes.find(x=>x.name===name);return y?'my:'+y.name:null}
+function cardRef(name){const r=RB.find(x=>x.t===name||x.t===String(name).replace(/ \((low fat|low carb)\)$/,''));if(r){const sv=(String(name).match(/ \((low fat|low carb)\)$/)||[])[1];return 'rb:'+r.id+(sv?(sv==='low fat'?'~lf':'~lc'):'')}const m=MIX.find(x=>x.name===name);if(m)return 'mx:'+m.id;const y=recipes.find(x=>x.name===name);return y?'my:'+y.name:null}
 const recBtn=name=>{const r=cardRef(name);return r?` <button class="rcl" data-card="${esc(r)}" aria-label="Open the recipe for ${esc(name)}">Recipe</button>`:''};
 const MIXHOW={eggs:['Whisk the eggs with a pinch of salt and pepper.','Wilt the spinach in the oil over medium heat, then add the eggs and stir gently until just set.','Serve with the tomato sliced and the cheddar grated over.'],
  salmon:['Drain the salmon and flake it, keeping the soft bones for calcium.','Wilt the spinach in the oil over medium heat.','Add the whisked eggs and the salmon and stir gently until just set. Season with pepper.'],
@@ -734,10 +736,10 @@ const MIXHOW={eggs:['Whisk the eggs with a pinch of salt and pepper.','Wilt the 
  eggcarrot:['Boil the eggs for 9 min, then cool in cold water and peel.','Cut the carrot into sticks.'],tuna:['Drain the tuna.','Slice the cucumber and serve together, with pepper and a squeeze of lemon if you like.'],
  chicken:['Slice the cooked chicken.','Serve with the cucumber cut into sticks.'],walkiwi:['Halve or peel the kiwifruit.','Serve with the walnuts.'],cheese:['Slice the cheddar.','Serve with the strawberries.'],
  pb:['Cut the carrot into sticks.','Dip into the peanut butter.'],toast:['Toast the sourdough.','Fry or poach the eggs, or scramble them with the spinach.','Serve on the toast with the avocado sliced over.'],pbtoast:['Toast the sourdough and spread with the peanut butter.'],nutsfruit:['Peel the orange and serve with the nuts.'],maca:['Serve the macadamias with the blueberries.']};
-function cardBody(ref){const R=recRef(ref);if(!R)return '<p>That recipe is no longer in the app.</p>';const m=R.m;
+function cardBody(ref){const R=recRef(ref);if(!R)return '<p>That recipe is no longer in the app.</p>';const m=R.rb?vM(R.rb,curV(R.rb)):R.m;
  const mac=`<div class="stats" style="margin:8px 0"><div class="stat"><b>${Math.round(m[0])}</b><span>kcal a serve</span></div><div class="stat"><b>${r1(m[1])} g</b><span>protein</span></div><div class="stat"><b>${r1(m[2])} g</b><span>carbs</span></div><div class="stat"><b>${r1(m[3])} g</b><span>fat</span></div><div class="stat"><b>${r1(m[4]||0)} g</b><span>fibre</span></div></div>`;
  if(R.rb){const r=R.rb;return `<h2 style="margin-top:0">${esc(r.t)}</h2><p class="note" style="margin:0">${esc(r.s)}</p><div class="chips">${r.pl.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}</div>${mac}
-  ${verSwitch(r)}${perServeBox(verR(r))}${rIngHtml(r)}
+  ${verSwitch(r)}${perServeBox(verR(r))}${rIngHtml(r)}${printBtn(r)}
   ${r.st.map(([h,l])=>`<h3>${h?esc(h)+': method':'Method'}</h3><ol class="mth">${l.map(s=>`<li>${md(s)}</li>`).join('')}</ol>`).join('')}
   ${r.tp.map(([h,l])=>`<details><summary>${esc(h)}</summary>${l.map(s=>`<p class="note" style="margin:4px 0">${md(s)}</p>`).join('')}</details>`).join('')}
   <p class="note">Nutrition per serve from the Australian Food Composition Database (AFCD), FSANZ.</p>`}
@@ -748,7 +750,7 @@ function cardBody(ref){const R=recRef(ref);if(!R)return '<p>That recipe is no lo
   ${(y.ings||[]).length?`<h3>Ingredients (whole recipe)</h3>${y.ings.map(g=>g.man?`<div class="ing"><span>${esc(g.name)}</span><span>typed in</span></div>`:`<div class="ing"><span>${esc(g.food)}</span><span>${esc(amtTxt(g.food,g.amt))}</span></div>`).join('')}`:''}
   <p class="note">This is one of your own recipes. Edit it in Eat › Recipes, under My recipes.</p>`}
 const cardHtml=()=>rcard?`<div class="ovl" role="dialog" aria-modal="true" aria-label="Recipe"><div class="ovc"><button class="x ovx" data-cardx="1" aria-label="Close recipe">×</button>${cardBody(rcard)}<div class="row" style="margin-top:12px"><button class="btn q" data-cardx="1">Close</button></div></div></div>`:'';
-app.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&t.dataset.card){e.preventDefault();rcard=t.dataset.card;render();return}
+app.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&t.dataset.card){e.preventDefault();rcard=t.dataset.card;if(typeof SH!=='undefined')SH=null;const vv=(rcard.match(/~(lf|lc)$/)||[])[1];if(String(rcard).startsWith('rb:')){ui.rver=vv||'std';saveUi()}render();return}
  if(t&&t.dataset.cardx){rcard=null;render();return}
  if(rcard&&e.target.classList?.contains('ovl')){rcard=null;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rcard){rcard=null;render()}});
@@ -928,7 +930,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='16 Dec 2026 (2)';
+const APP_VERSION='16 Dec 2026 (3)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1532,7 +1534,7 @@ function vMealWeek2(){const w=pw(),W=wkGet(w),n=Object.keys(W.s||{}).length,L=(S
 app.addEventListener('click',e=>{const t=e.target.closest('[data-wkopt]');if(!t)return;ui.wkopt=!ui.wkopt;saveUi();render()});
 // ---- Recipes ----
 function recBody(r,w){return `<div class="rbb"><div class="chips">${r.pl.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}</div>
- ${verSwitch(r)}${perServeBox(verR(r))}${rIngHtml(r)}
+ ${verSwitch(r)}${perServeBox(verR(r))}${rIngHtml(r)}${printBtn(r)}
  ${r.st.map(([h,l])=>`<h3>${h?esc(h)+': method':'Method'}</h3><ol class="mth">${l.map(s=>`<li>${md(s)}</li>`).join('')}</ol>`).join('')}
  ${r.tp.map(([h,l])=>`<details><summary>${esc(h)}</summary>${l.map(s=>`<p class="note" style="margin:4px 0">${md(s)}</p>`).join('')}</details>`).join('')}
  <div class="row" style="margin-top:10px"><div class="f"><label for="rbd">Day (week of ${nice(w)})</label><select id="rbd">${[...Array(7)].map((_,i)=>`<option value="${i}" ${+(ui.rbd??0)===i?'selected':''}>${nice(add(w,i))}</option>`).join('')}</select></div>
@@ -1544,7 +1546,7 @@ function vRecipes2(){if(rbe)return rbEditor();if(rec)return recipesCard();const 
  return recipesCard()+`<h2>Recipe book</h2><div class="seg rview" role="group" aria-label="Browse recipes"><button class="chip" data-rview="p" aria-pressed="${!cv}">By protein</button><button class="chip" data-rview="c" aria-pressed="${cv}">By cuisine</button></div><div class="chips rfil">${['All',...GK].map(x=>`<button class="chip" data-rbk="${esc(x)}" aria-pressed="${kf===x}">${esc(cv?cuShort(x):x)}</button>`).join('')}</div>
  ${q?`<p class="note">Showing recipes matching “${esc(ui.rq)}”. <button class="chip" data-rqclr="1">Show all</button></p>`:''}
  ${gs.map(g=>{const op=q||kf!=='All'||sOpen('rg'+g)||by[g].some(r=>ed.rb===r.id);return `<div class="card rgrp"><button class="rgh" data-sopen="rg${esc(g)}" aria-expanded="${!!op}"><b>${esc(g)}</b><small>${by[g].length} recipe${by[g].length>1?'s':''} ${op?'▾':'›'}</small></button>
-  ${op?by[g].map(r=>{const o=ed.rb===r.id;return `<div class="rrow${o?' on':''}"><button class="rrb" data-rbo="${esc(r.id)}" aria-expanded="${o}"><span>${esc(r.t)}</span><small>${Math.round(r.m[0])} kcal · P ${Math.round(r.m[1])}</small></button>${o?`<p class="note" style="margin:0 0 6px">${esc(r.s)}${rbx[r.id]?' · <b>Edited by you</b>':''}</p>`+(ownerOn?`<button class="btn q" data-rbedit="${esc(r.id)}" style="margin:0 0 8px">Edit recipe</button>`:'')+recBody(r,w):''}</div>`}).join(''):''}</div>`}).join('')||'<div class="card"><p class="note" style="margin:0">No recipes match.</p></div>'}
+  ${op?by[g].map(r=>{const o=ed.rb===r.id;return `<div class="rrow${o?' on':''}"><button class="rrb" data-rbo="${esc(r.id)}" aria-expanded="${o}"><span>${esc(r.t)}</span><small>${Math.round(vM(r,curV(r))[0])} kcal · P ${Math.round(vM(r,curV(r))[1])}</small></button>${o?`<p class="note" style="margin:0 0 6px">${esc(r.s)}${rbx[r.id]?' · <b>Edited by you</b>':''}</p>`+(ownerOn?`<button class="btn q" data-rbedit="${esc(r.id)}" style="margin:0 0 8px">Edit recipe</button>`:'')+recBody(r,w):''}</div>`}).join(''):''}</div>`}).join('')||'<div class="card"><p class="note" style="margin:0">No recipes match.</p></div>'}
  <p class="note">${RB.length} recipes, designed to be low FODMAP, each with standard, low fat and low carb versions, A–Z within each group. Macros per serve from the AFCD.</p>`}
 app.addEventListener('click',e=>{const t=e.target.closest('[data-rqclr]');if(!t)return;ui.rq='';saveUi();render()});
 // ---- Shop ----
