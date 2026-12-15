@@ -362,6 +362,14 @@ h2{font-size:20px}h3{font-size:17px}
 .tgdisc{font-size:13px;border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
 .tgplan{margin-top:0}.twc{border-left:4px solid var(--emb)}.twc .row{gap:8px}
 .psub{font-size:15px;margin:14px 0 6px;color:var(--mute);text-transform:none}.sfold .psub:first-child{margin-top:4px}
+/* 15 Dec 2026 */
+.fold>summary .car{margin-left:auto}.fold>summary small+.car{margin-left:0}
+.wkall{margin:10px 0 0;padding:10px 14px;background:var(--card);border-radius:12px;font-size:15px}.wkall b{font-weight:600}
+.fddiary{background:var(--card);border-radius:16px;overflow:hidden;margin:10px 0}.fddiary .fdmeal{margin:0;border-radius:0;border-top:1px solid var(--line)}.fddiary .fdmeal:first-of-type{border-top:0}
+.fddh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px 8px}.fddh b{font-size:17px}.fddh span{color:var(--mute);font-size:14px}
+.fdrowadd{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;border-top:1px solid var(--line);background:none;padding:0 14px;min-height:52px;font:inherit;color:var(--ink);cursor:pointer;text-align:left}.fdrowadd span{color:var(--foodC,#C2410C);font-weight:600;margin-right:64px}
+.fdring{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center}.fdring .rg{position:relative;width:112px;height:112px}.fdring svg{width:112px;height:112px;transform:rotate(-90deg)}.fdring .rgt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.fdring .rgt b{font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}.fdring .rgt small{font-size:12px;color:var(--mute)}
+.fdring .fdm{display:grid;grid-template-columns:1fr;gap:6px;margin:0}.fdring .fdm>div{display:grid;grid-template-columns:4.2em minmax(0,1fr);column-gap:8px;align-items:center}.fdring .fdm span{font-size:13px}.fdring .fdm b{font-size:13px;text-align:right}.fdring .fdm .fdtr{grid-column:1/-1}.fdring .fdm small{display:none}
 </style>
 </head>
 <body>
@@ -384,7 +392,7 @@ const MEALS=["Breakfast","Morning snack","Lunch","Afternoon snack","Before train
 // activity: [default min, incline %, speed km/h, MET if no speed]. METs from the 2024 Adult Compendium (Herrmann 2024): stationary bike general 01200, rowing moderate 02071, elliptical moderate 02048, stair treadmill 02065, freestyle laps 18240, RPM/Spin class 01270.
 const ACT={"Treadmill walk":[30,0,5,0],"Treadmill run":[30,1,9,0],"Outdoor walk":[45,0,5,0],"Run":[30,0,10,0],"Bike":[30,0,0,6.8],"Rower":[20,0,0,5],"Elliptical":[30,0,0,5],"Stair climber":[20,0,0,9.3],"Swim":[30,0,0,5.8],"RPM class":[45,0,0,9],"Other":[30,0,0,5]};
 const MEAS=[["waist","Waist"],["chest","Chest"],["hips","Hips"],["neck","Neck"],["arm","Right arm, flexed"],["thigh","Right thigh"],["calf","Right calf"]];
-const MIN_SET=2.5,WARM=10,MET_LIFT=5,NEAT=1.3;
+const MIN_SET=2.5,WARM=10,MET_LIFT=3.5,NEAT=1.3;// MET 3.5: 2024 Compendium 02054, resistance training, multiple exercises, 8-15 reps
 const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const DEF={name:'',sex:'m',age:35,height:175,weight0:80,trainDays:[1,2,3,4,5],weekGoal:4,tgt:null,drinks:[{n:'Coffee',ml:250},{n:'Tea',ml:300}],setup:false};
 const app=document.getElementById('app');
@@ -435,8 +443,13 @@ const cardio=(c,d)=>{const A=ACT[c.act]||ACT.Other;const t=c.min??A[0],g=(c.inc?
 const drinkL=x=>(S.drinks||[]).reduce((a,dk)=>a+((x.dr||{})[dk.n]||0)*(+dk.ml||0)/1000,0);
 const fluids=d=>{const x=day(d);return(x.water||0)+drinkL(x)+(x.food||[]).reduce((a,e)=>{if(e.drk)return a;return a+efl(e)/1000},0)};
 function efl(e){const f=findFood(e.food);if(f)return +f[10]?(+e.amt||0)/f[8]*f[10]:0;return e.fl&&e.m?(+e.amt||0)/e.m[6]*e.fl:0}
-const bmr=d=>10*bw(d)+6.25*(+S.height||175)-5*(+S.age||35)+(S.sex==='f'?-161:5);
-const burn=d=>{const s=sess(d),c=day(d).cardio.map(e=>cardio(e,d));return bmr(d)*NEAT+s.kcal+c.reduce((a,r)=>a+r.kcal,0)};
+// 15 Dec 2026: resting rate. Ten Haaf & Weijs 2014 (weight-based, recreational athletes) for people who train 3+ days a week; Mifflin-St Jeor otherwise (Frankenfield 2005; O'Neill 2023 meta-analysis)
+function rmrTrains(s){return ((s&&s.trainDays)||[]).length>=3}
+function rmr(w,h,a,sex,s){return rmrTrains(s)?(49.94*w+2459.053*h/100-34.014*a+(sex==='f'?0:799.257)+122.502)/4.184:10*w+6.25*h-5*a+(sex==='f'?-161:5)}
+const rmrName=s=>rmrTrains(s)?'Ten Haaf':'Mifflin-St Jeor';
+const bmr=d=>rmr(bw(d),+S.height||175,+S.age||35,S.sex,S);
+const burn=d=>{const s=sess(d),c=day(d).cardio.map(e=>cardio(e,d)),rest=t=>3.5*bw(d)/200*(+t||0);// exercise counted net of rest, since resting burn is already in bmr x NEAT
+ return bmr(d)*NEAT+Math.max(0,s.kcal-rest(s.t))+c.reduce((a,r)=>a+Math.max(0,r.kcal-rest(r.t)),0)};
 const mon=d=>{const w=(dt(d).getDay()+6)%7;return add(d,-w)};
 const dayPlan0=d=>(isTrain(d)?plan.train:plan.rest)||[];
 function expandMy(R){const my=R.my;if(!my||my.quick||!(my.ings||[]).length)return null;const sv=+my.serves||1,out=[];
@@ -452,7 +465,7 @@ const LK='att-data-v1';let local=null;
 const localLoad=()=>{try{const s=localStorage.getItem(LK);const o=s?JSON.parse(s):{};localStorage.setItem(LK,JSON.stringify(o));return o}catch(e){return null}};
 const localSave=()=>{try{localStorage.setItem(LK,JSON.stringify(local))}catch(e){warn=/quota/i.test(String(e?.name)+String(e?.message))?'This browser is out of storage space, so that change was not saved. Copy a backup in Settings.':'This browser would not save that change. Copy a backup in Settings.';render()}};
 function applyDocs(m){const o={};for(const[id,v0]of Object.entries(m)){const v=clone(v0||{});
- if(id.startsWith('d-'))o[id.slice(2)]=v;
+ if(id.startsWith('d-')){for(const k of['food','sets','cardio'])if(!Array.isArray(v[k]))v[k]=[];o[id.slice(2)]=v}
  else if(id==='settings')S={...DEF,...v};
  else if(id==='foods'){custom=v.items||[];codes=v.codes||{};recipes=v.recipes||[]}
  else if(id==='plan')plan={train:v.train||[],rest:v.rest||[]};
@@ -863,7 +876,7 @@ function reportCard(w){const R=weekReport(w);if(!R)return '';const ok=b=>b?'<spa
  ${row(R.rm<=455,'Red meat',`${Math.round(R.rm)} g cooked`,'no more than 455 g cooked a week (Australian Dietary Guidelines)')}
  ${row(R.pr===0,'Processed meat meals',`${R.pr}`,'limit, ideally none (Cancer Council)')}
  <details style="margin-top:6px"><summary>Where these numbers come from</summary><ul class="src">${GSRC.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>
- <p class="note">Energy and macro targets are the ones in your Settings, worked out from your details with the Mifflin-St Jeor equation. Vegetable serves are estimated from each recipe's raw vegetable weight. The 2013 guidelines stay in use until NHMRC publishes the revised ones. This is general information, not personal dietary advice: an Accredited Practising Dietitian can tailor a plan to you.</p></details></details>`}
+ <p class="note">Energy and macro targets are the ones in your Settings, worked out from your details (resting rate by the Ten Haaf equation if you train 3 or more days a week, otherwise Mifflin-St Jeor). Vegetable serves are estimated from each recipe's raw vegetable weight. The 2013 guidelines stay in use until NHMRC publishes the revised ones. This is general information, not personal dietary advice: an Accredited Practising Dietitian can tailor a plan to you.</p></details></details>`}
 function genCard(){const o=genOpts(),w=pw(),has=Object.keys(wkGet(w).s||{}).length;
  return `<div class="card next"><p class="ttl" style="margin:0">Build my week</p><p class="note" style="margin:2px 0 8px">One tap fills the week from the Recipe book and simple AFCD-based breakfasts and snacks, aiming for your targets in Settings and the Australian guidelines: 2–3 fish meals, no more than 455 g red meat, protein in every meal, plenty of veg and fibre.</p>
  ${ui.genOpen?`<div class="f"><label>Meals to plan</label><div class="chips">${SLOTS.map(sl=>`<button class="chip" data-gsl="${sl}" aria-pressed="${o.slots[sl]!==false}">${sl}</button>`).join('')}</div></div>
@@ -902,7 +915,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='14 Dec 2026 (8)';
+const APP_VERSION='15 Dec 2026';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1321,7 +1334,7 @@ function buildProgram(q){const L=PB_LIB[q.kit]||PB_LIB.gym,per=q.time<=30?4:q.ti
  const split=q.days<=3?'Full body':q.days===4?'Upper / lower':'Upper / lower plus extra days';
  const reps=q.goal==='strength'?'main lifts 5–8 reps near 80% of your max, accessories 8–12':q.goal==='health'?'10–15 reps, stopping 2–3 reps short of failure':'main lifts 6–10 reps, the rest 8–12';
  const vol=q.goal==='muscle'||q.goal==='fat'||q.goal==='recomp'?'about 10 or more hard sets per muscle a week':q.goal==='strength'?'heavy main lifts twice a week':'each major muscle about twice a week';
- const why=`<b>Why it's built this way:</b> each major muscle group is trained about twice a week, the baseline in the ACSM 2026 position stand on resistance training. That spreads the sets out and helps strength; for size, the weekly sets matter most (Pelland 2026). For your goal it aims for ${vol}, with ${reps}. ${q.exp==='new'?'As you\'re new, it starts at 2 sets an exercise; add a set after about 4 weeks.':q.exp==='adv'?'With 3+ years of lifting, plan a lighter deload week about every 6th week.':'Add a set to the first two lifts after about 4 weeks if you\'re recovering well.'} ${q.goal==='fat'?'Lifting while eating a little less helps keep muscle. Pair it with a moderate deficit and protein of 1.8–2.7 g per kg.':q.goal==='recomp'?'To lose fat and gain muscle together, train hard and progressively, eat at maintenance to about 500 kcal under, and keep protein at 1.8–2.7 g per kg. Pair it with the Lose fat, gain muscle goal in Settings and watch the Progress tab.':''} Progressive overload is on: add a rep each session until you reach the top of the range, then add weight.`;
+ const why=`<b>Why it's built this way:</b> each major muscle group is trained about twice a week, the baseline in the ACSM 2026 position stand on resistance training (Currier 2026, <a href="https://doi.org/10.1249/MSS.0000000000003897" target="_blank" rel="noopener">doi</a>). That spreads the sets out and helps strength; for size, the weekly sets matter most (Pelland 2026). For your goal it aims for ${vol}, with ${reps}. ${q.exp==='new'?'As you\'re new, it starts at 2 sets an exercise; add a set after about 4 weeks.':q.exp==='adv'?'With 3+ years of lifting, plan a lighter deload week about every 6th week.':'Add a set to the first two lifts after about 4 weeks if you\'re recovering well.'} ${q.goal==='fat'?'Lifting while eating a little less helps keep muscle. Pair it with a moderate deficit and protein of 1.8–2.7 g per kg.':q.goal==='recomp'?'To lose fat and gain muscle together, train hard and progressively, eat at maintenance to about 500 kcal under, and keep protein at 1.8–2.7 g per kg. Pair it with the Lose fat, gain muscle goal in Settings and watch the Progress tab.':''} Progressive overload is on: add a rep each session until you reach the top of the range, then add weight.`;
  return{days,split,title:`${split}, ${q.days} days`,summary:`${q.time} min a session · ${per} exercises · ${reps}`,why}}
 function builderCard(){const q=ui.pbs,B=buildProgram(q);
  const Q=[['Main goal','goal',[['muscle','Build muscle'],['recomp','Lose fat, gain muscle'],['strength','Get stronger'],['fat','Lose fat, keep muscle'],['health','General health']]],['Days a week','days',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']]],['Time a session','time',[[30,'30 min'],[45,'45 min'],[60,'60 min'],[75,'75 min']]],['Equipment','kit',[['gym','Full gym'],['db','Dumbbells'],['kb','Kettlebells'],['bw','Bodyweight and bands']]],['Experience','exp',[['new','New'],['mid','1–3 years'],['adv','3+ years']]]];
@@ -1465,7 +1478,7 @@ function eqResults(q){q=String(q||'').trim().toLowerCase();if(q.length<2)return 
  ${fds.map(f=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(f[0])}<small>${esc(f[1])} · ${Math.round(f[2])} kcal · P ${r1(f[3])} g</small></span><button class="chip" data-eqadd="${esc(f[0])}">+ Add</button></div>`).join('')}</div>`}
 function vEat(){const es=ESEGS.some(z=>z[0]===ui.es)?ui.es:'week';
  const seg=`<div class="seg eseg noprint" role="group" aria-label="Eat section">${ESEGS.map(([k,l])=>`<button class="chip" data-es="${k}" aria-pressed="${es===k}">${l}</button>`).join('')}</div>
- ${es==='rec'?`<div class="esearch noprint"><label class="sr" for="rbq">Search recipes</label><input id="rbq" type="search" enterkeyhint="search" placeholder="Search recipes, e.g. lamb, curry, slow cooker" autocomplete="off" value="${esc(ui.rq||'')}"></div>`:`<div class="esearch noprint"><label class="sr" for="eq">Search foods and recipes</label><input id="eq" type="search" enterkeyhint="search" placeholder="Search foods and recipes" autocomplete="off" value="${esc(ui.eq||'')}"><div id="eqr">${eqResults(ui.eq)}</div></div>`}`;
+ ${es==='rec'?`<div class="esearch noprint"><label class="sr" for="rbq">Search recipes</label><input id="rbq" type="search" enterkeyhint="search" placeholder="Search recipes, e.g. lamb, curry, slow cooker" autocomplete="off" value="${esc(ui.rq||'')}"></div>`:es==='week'?'':`<div class="esearch noprint"><label class="sr" for="eq">Search foods and recipes</label><input id="eq" type="search" enterkeyhint="search" placeholder="Search foods and recipes" autocomplete="off" value="${esc(ui.eq||'')}"><div id="eqr">${eqResults(ui.eq)}</div></div>`}`;
  if(es==='plans')return seg+eatFolds(vFood());
  ui.pv=es==='rec'?'recipes':es==='shop'?'shop':'week';
  return seg+(es==='rec'?(rbe||rec?vRecipes2():eatFolds(vRecipes2(),(ui.rq||'').trim()||(ed&&ed.rb)?['eat-recipe-book']:[])):es==='shop'?vShop2():vMealWeek2())}
@@ -1493,7 +1506,7 @@ function stackBar(w){let h=reportCard(w);if(!h)return '';const R=weekReport(w),v
 function dayRow(w,W,di){const d=add(w,di),nm=sl=>{const v=W.s[di+'|'+sl],R=v&&recRef(v.r);return R?R.name:''};const tot=[0,0,0,0];let has=0;
  SLOTS.forEach(sl=>{const v=W.s[di+'|'+sl],R=v&&recRef(v.r);if(R){has++;R.m.forEach((x,j)=>{if(j<4)tot[j]+=+x||0})}});if(has)extraItems(d).forEach(x=>x.m.forEach((v,j)=>{if(j<4)tot[j]+=+v||0}));
  const xs=has?extrasFor(d):[],k='day'+di,op=sOpen(k),L=nm('Lunch'),D=nm('Dinner');
- return `<div class="wkd"><button class="wkr" data-sopen="${k}" aria-expanded="${op}"><span class="wkdn"><b>${DN[dt(d).getDay()]}</b><small>${dt(d).getDate()}</small></span><span class="wkm"><span>L: ${esc(L||'–')}</span><span>D: ${esc(D||'–')}</span></span><span class="wkk">${has?Math.round(tot[0]).toLocaleString()+' kcal':'Nothing planned'}<i>${op?'▾':'›'}</i></span></button>
+ return `<div class="wkd"><button class="wkr" data-sopen="${k}" aria-expanded="${op}"><span class="wkdn"><b>${DN[dt(d).getDay()]}</b><small>${dt(d).getDate()}</small></span><span class="wkm">${wkLunchAll&&L===wkLunchAll?'':`<span>L: ${esc(L||'–')}</span>`}<span>D: ${esc(D||'–')}</span></span><span class="wkk">${has?Math.round(tot[0]).toLocaleString()+' kcal':'Nothing planned'}<i>${op?'▾':'›'}</i></span></button>
  ${op?`<div class="wkb">${SLOTS.map(sl=>slotRow(di,sl,W)).join('')}${xs.length?`<p class="note" style="margin:6px 0 0">+ daily extras: ${xs.map(e=>esc(e.food.split(/[,(:]/)[0])).join(', ')}</p>`:''}${has?`<p class="note">Day total: ${Math.round(tot[0]).toLocaleString()} kcal · P ${Math.round(tot[1])} · C ${Math.round(tot[2])} · F ${Math.round(tot[3])}</p><button class="btn" data-mlog="${di}">Log this day to the food diary</button>`:''}</div>`:''}</div>`}
 function genSettings(){const g0=ui.genOpen;ui.genOpen=true;let h=genCard();ui.genOpen=g0;
  h=h.replace('<div class="card next">','<div class="card">').replace(/<p class="ttl"[^>]*>Build my week<\/p><p class="note"[^>]*>/,'<p class="ttl" style="margin:0">Build settings</p><p class="note" style="margin:2px 0 8px">')
@@ -1502,7 +1515,7 @@ function vMealWeek2(){const w=pw(),W=wkGet(w),n=Object.keys(W.s||{}).length,L=(S
  const opts=ui.wkopt?`<div class="card wkopt"><div class="row" style="align-items:center;justify-content:space-between"><span><b>Cooking for</b><small class="note" style="display:block;margin:0">New meals start at this many serves</small></span><span class="stp"><button class="chip" data-mppl="-1" aria-label="One person less">−</button><span class="mnum">${W.ppl} ${W.ppl>1?'people':'person'}</span><button class="chip" data-mppl="1" aria-label="One person more">+</button></span></div>
  <div class="chips" style="margin-top:10px"><button class="chip" data-mcopy="1">Copy last week's meals</button>${n?'<button class="chip" data-mclr="1">Clear this week</button>':''}${L.map(l=>`<a class="chip" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.n)} ↗</a>`).join('')}</div></div>${genSettings()}${extrasCard()}`:'';
  return weekNav('Week of')+`<div class="row wkbtn"><button class="btn" data-gen="1">${n?'Build a new week':'Build my week'}</button><button class="btn q" data-wkopt="1" aria-expanded="${!!ui.wkopt}">${ui.wkopt?'Close options':'Options'}</button></div>${opts}
- ${stackBar(w)}<div class="card wkl">${[...Array(7)].map((_,di)=>dayRow(w,W,di)).join('')}</div><p class="note">Tap a day to change its meals or log it to the food diary.</p>`}
+ ${stackBar(w)}${wkLunchSet(W)}<div class="card wkl">${[...Array(7)].map((_,di)=>dayRow(w,W,di)).join('')}</div><p class="note">Tap a day to change its meals or log it to the food diary.</p>`}
 app.addEventListener('click',e=>{const t=e.target.closest('[data-wkopt]');if(!t)return;ui.wkopt=!ui.wkopt;saveUi();render()});
 // ---- Recipes ----
 function recBody(r,w){return `<div class="rbb"><div class="chips">${r.pl.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}</div>
@@ -1563,7 +1576,7 @@ function status(){return updBanner()+safetyBanner()+testBanner()+bkBanner()+stat
 function status0(){const v=view();if(state==='nodb')return `<div class="banner">This browser won't let the tracker save anything (private browsing can do this). Anything you enter is lost when you close the page. Open it in a normal browser window.</div>`;
  if(warn)return `<div class="banner">${esc(warn)}</div>`;
  if(migrated&&(v==='today'||v==='setup'))return `<div class="banner">Your tracker data has moved off your Claude account and onto this device, so nothing you log is stored online any more. Use it on another device too? <a href="#setup">Copy a backup</a> here and restore it there.</div>`;
- if(state==='local'&&S.setup&&v==='setup')return `<div class="banner">Everything you log is saved only on this device, in this browser. Nothing is sent to anyone, including the person who shared the app. Clearing your browser data can wipe it, so copy a backup now and then.</div>`;
+ if(false)return `<div class="banner">Everything you log is saved only on this device, in this browser. Nothing is sent to anyone, including the person who shared the app. Clearing your browser data can wipe it, so copy a backup now and then.</div>`;
  return ''}
 const foot=()=>''; // 12 Dec 2026 (7): footer links removed, they live in More
 function vToday(){const t=totals(sel),T=tgt(sel),x=day(sel),fl=fluids(sel),s=sess(sel),c=x.cardio.map(e=>cardio(e,sel)),M=mealState(),fib=S.sex==='f'?25:30;
@@ -1606,7 +1619,7 @@ function vWeek(){const w0=mon(sel),wd=[...Array(7)].map((_,i)=>add(w0,i));const 
   ${row('Calories',Math.round(E.kcal).toLocaleString()+' kcal',Math.round(av('kcal')).toLocaleString(),`target ${Math.round(Tk('kcal')).toLocaleString()} a day · burned about ${Math.round(B/n).toLocaleString()} a day`)}
   ${row('Protein',Math.round(E.P)+' g',Math.round(av('P'))+' g',`target ${Math.round(Tk('P'))} g a day`)}${row('Carbs',Math.round(E.C)+' g',Math.round(av('C'))+' g',`target ${Math.round(Tk('C'))} g a day`)}
   ${row('Fat',Math.round(E.F)+' g',Math.round(av('F'))+' g',`target ${Math.round(Tk('F'))} g a day`)}${row('Fibre',Math.round(E.Fi)+' g',Math.round(av('Fi'))+' g','')}
-  <p class="note" style="margin-bottom:0">Monday to ${sel===today?'today':nice(sel)}, counting only days with food logged. Burn = resting rate (Mifflin-St Jeor at ${r1(bw(sel))} kg, ${S.height} cm, age ${S.age}) × ${NEAT} for daily activity, plus your logged training. It's an estimate, so watch the weekly weight trend too.</p></div>`}
+  <p class="note" style="margin-bottom:0">Monday to ${sel===today?'today':nice(sel)}, counting only days with food logged. Burn = resting rate (${rmrName(S)} at ${r1(bw(sel))} kg, ${S.height} cm, age ${S.age}) × ${NEAT} for daily activity, plus the extra burned by your logged training and cardio (beyond resting). It's an estimate, so watch the weekly weight trend too.</p></div>`}
  return `<h2>Week of ${nice(w0)}</h2><div class="card stats"><div class="stat"><b>${W.ss} / ${S.weekGoal}</b><span>strength sessions</span></div><div class="stat"><b>${W.sets}</b><span>working sets</span></div><div class="stat"><b>${Math.round(W.vol).toLocaleString()}</b><span>kg volume</span></div><div class="stat"><b>${Math.round(W.t+W.ct)}</b><span>min training</span></div><div class="stat"><b>${r1(W.km)}</b><span>km cardio</span></div><div class="stat"><b>${Math.round(W.asc).toLocaleString()}</b><span>m climbed</span></div><div class="stat"><b>${Math.round(W.kc).toLocaleString()}</b><span>kcal burned, est.</span></div></div>
  <p class="note">Burn figures are estimates from your latest weight (${r1(bw(sel))} kg): ACSM walking and running equations where there's a speed, MET values otherwise.</p>
  <h2>Week's food and deficit</h2>${food}
@@ -1808,7 +1821,7 @@ function keepPut(html,keep){const t=document.createElement('div');t.innerHTML=ht
  return true}
 function render(){dropOldLinks();autoSess();const v=view(),a=document.activeElement?.id,kp=keepEl;keepEl=null;let body;
  if(state==='loading')body=`<div class="card" style="margin-top:16px"><p class="note" style="margin:0">Loading your tracker…</p></div>`;
- else if(v==='safety')body=vSafety();else if(firstRun()||v==='setup')body=firstRun()?vWizard():setFolds(vSetup());else if(v==='feedback')body=vFeedback();else if(v==='more')body=vMore();
+ else if(v==='safety')body=vSafety();else if(firstRun()||v==='setup')body=firstRun()?vWizard():vMore();else if(v==='feedback')body=vFeedback();else if(v==='more')body=vMore();
  else body=v==='eat'?vEat():v==='training'?vTraining():v==='week'?vWeek():v==='body'?vBody2b()+hkTrends():vToday2();
  app.dataset.v=v;const html=hero(v)+`<div class="wrap">${status()}${body}${firstRun()?'':foot()}</div>`+cardHtml()+sheetHtml()+(undo?`<div class="toast" role="status"><span>${esc(undo.msg)}</span>${undo.fn?'<button id="undo">Undo</button>':''}</div>`:'');
  const kept=kp&&kp.isConnected&&document.activeElement===kp&&keepPut(html,kp);if(!kept)app.innerHTML=html;
@@ -2198,7 +2211,7 @@ function hkOwner(){if(!ownerOn)return '';const n=hkN(),P=hkPrev;
   ${Object.keys(P).sort().reverse().map(d=>{const o=P[d];return `<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><span>${nice(d)}<small>${[o.sleep!=null?hkHM(o.sleep)+' sleep':'',o.rhr!=null?o.rhr+' bpm':'',o.kg!=null?o.kg+' kg':''].filter(Boolean).join(' · ')||'&nbsp;'}</small></span><span class="v">${o.steps!=null?o.steps.toLocaleString('en-AU')+' steps':''}</span></div>`}).join('')}
   <div class="row" style="margin-top:10px"><button class="btn q" id="hkcan" style="flex:1">Cancel</button><button class="btn" id="hkok" style="flex:1">Save</button></div>`:''}
  <div class="row" style="margin-top:12px;align-items:center"><div class="f"><label for="hkgoal">Daily step goal</label><input id="hkgoal" type="number" inputmode="numeric" step="500" min="1000" value="${hk.goal||10000}"></div></div>
- <p class="note" style="margin:4px 0 0">Most of the health benefit comes by 7,000 to 9,000 steps a day, so a higher goal is a bonus, not a must (Ding 2025, <a href="https://doi.org/10.1016/S2468-2667(25)00164-1">doi</a>).</p>
+ <p class="note" style="margin:4px 0 0">Big health benefits come by about 7,000 steps a day, and the gains level off from around 5,000 to 7,000, so a higher goal is a bonus, not a must (Ding 2025, <a href="https://doi.org/10.1016/S2468-2667(25)00164-1">doi</a>).</p>
  <label class="ai" style="margin-top:6px"><input type="checkbox" id="hkkg" ${hk.fillKg!==false?'checked':''}><span>Fill Body weight from Health on days I haven't typed one<small>A weight you type always wins.</small></span></label>
  ${n?'<button class="btn q" id="hkdel" style="width:100%;margin-top:8px">Delete all Health data from this device</button>':''}
  <p class="note">Health data stays on this device and in your own backups. Active energy is shown for interest only. Your calorie targets keep using the app's formula.</p>`}
@@ -2269,7 +2282,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('[data-rview]');if(!t)
 // ======== 12 Dec 2026 (7): streamline (Steel and ember look, 3-step setup, quick add, Train opens on the session) ========
 // Targets: Mifflin-St Jeor maintenance, protein 2 g/kg. Default fat 30% of energy and carbs the rest.
 // "Low carb" is a choice a person makes (setup or Settings): carbs 100 g a day and fat the rest. Never the default.
-function suggest(s){const w=+s.weight0||80,h=+s.height||175,a=+s.age||35,b=10*w+6.25*h-5*a+(s.sex==='f'?-161:5),lc=!!s.lowCarb;
+function suggest(s){const w=+s.weight0||80,h=+s.height||175,a=+s.age||35,b=rmr(w,h,a,s.sex,s),lc=!!s.lowCarb;
  const mk=(f,fl)=>{const m0=Math.round(b*f/25)*25,kcal=s.goal==='lose'?m0-500:s.goal==='recomp'?m0-250:s.goal==='gain'?Math.round(m0*1.1/25)*25:Math.round(b*f/50)*50,P=Math.round(2*w);
   if(lc){const C=Math.min(100,Math.max(0,Math.round((kcal-P*4)/4)));return{kcal,P,C,F:Math.max(0,Math.round((kcal-P*4-C*4)/9)),fl}}
   const F=Math.round(kcal*0.3/9);return{kcal,P,C:Math.max(0,Math.round((kcal-P*4-F*9)/4)),F,fl}};
@@ -2534,7 +2547,7 @@ window.addEventListener('pointerup',pdragEnd,true);window.addEventListener('poin
 let tgMsg='';
 const TGK=()=>ui.tgk==='rest'?'rest':'train',tgN=v=>Math.round(+v||0).toLocaleString('en-AU');
 function tgW(){const ks=Object.keys(DAYS).filter(k=>DAYS[k]&&DAYS[k].weight).sort();return ks.length?+DAYS[ks[ks.length-1]].weight:(num(sd&&sd.weight0)||+S.weight0||80)}
-function tgBmr(){const s=sd||S,w=tgW(),h=num(s.height)||175,a=num(s.age)||35;return 10*w+6.25*h-5*a+(s.sex==='f'?-161:5)}
+function tgBmr(){const s=sd||S,w=tgW(),h=num(s.height)||175,a=num(s.age)||35;return rmr(w,h,a,s.sex,s)}
 const tgMaint=k=>Math.round(tgBmr()*(k==='rest'?1.35:1.55)/25)*25;
 function tgMac(k){if(!sd.mac)sd.mac=clone(S.mac||{});if(!sd.mac[k]){const t=sd.tgt[k]||{},w=tgW(),kc=num(t.kcal)||0,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
   sd.mac[k]={pk:cl(Math.round((num(t.P)||2*w)/w*10)/10,1.2,2.4),fp:cl(kc?Math.round((num(t.F)||0)*9/kc*100):30,20,40)}}return sd.mac[k]}
@@ -2566,12 +2579,12 @@ function tgCard(){if(!sd.tgt)sd.tgt=suggest(sd);if(!sd.lowCarb&&!sd._lcChk){sd._
  <div class="tgrow"><label>Protein <span id="tgpl">${tgPl(k)}</span></label><input type="range" class="tgr" data-tgm="pk" min="1.2" max="2.4" step="0.1" value="${m.pk}" aria-label="Protein in grams per kg of body weight"></div>
  <p class="note" style="margin-top:0">Set by body weight (${r1(w)} kg, your latest weigh-in), so it stays put when you move calories.</p>
  <div class="tgrow"${lc?' style="opacity:.55"':''}><label>Fat <span id="tgfl">${tgFl(k)}</span></label><input type="range" class="tgr" data-tgm="fp" min="20" max="40" step="1" value="${m.fp}"${lc?' disabled':''} aria-label="Fat as a percentage of energy"></div>
- <p class="note" style="margin-top:6px">${lc?'Low carb is on: carbs stay at 100 g and fat fills the rest. Switch it in More › Settings › Diet needs.':'Carbs fill whatever is left.'}</p>
+ <p class="note" style="margin-top:6px">${lc?'Low carb is on: carbs stay at 100 g and fat fills the rest. Switch it in More › Your profile › Diet needs.':'Carbs fill whatever is left.'}</p>
  <div id="tgout">${tgOut(k)}</div>
  <div class="f" style="max-width:10em;margin-top:10px"><label for="t_${k}_fl">Fluids (L)</label><input id="t_${k}_fl" data-sdt="${k}.fl" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(t.fl)}"></div>
  <div class="row" style="margin-top:12px"><button class="btn" id="tgsave">Save targets</button><button class="chip" id="sdsug">Reset to suggested</button></div>
  <p class="note tgok" id="tgmsg">${esc(tgMsg)}</p>
- <details class="tgmore"><summary>How it works</summary><p class="note">Maintenance is your resting burn (Mifflin-St Jeor, from your age, height and latest weight) × 1.55 on training days and × 1.35 on rest days. Protein defaults to 2.0 g per kg: gains in muscle level off around 1.6 g/kg, and more helps keep muscle in a deficit (Morton 2018, <a href="https://doi.org/10.1136/bjsports-2017-097608" target="_blank" rel="noopener">doi</a>; ISSN 2017, <a href="https://doi.org/10.1186/s12970-017-0177-8" target="_blank" rel="noopener">doi</a>; Helms 2014, <a href="https://doi.org/10.1186/1550-2783-11-20" target="_blank" rel="noopener">doi</a>). Older adults do better at the higher end (PROT-AGE, Bauer 2013, <a href="https://doi.org/10.1016/j.jamda.2013.05.021" target="_blank" rel="noopener">doi</a>). Deficits beyond about 500 kcal a day make muscle gain harder (Murphy 2022, <a href="https://doi.org/10.1111/sms.14075" target="_blank" rel="noopener">doi</a>). Fat stays at 20% of energy or more, in line with the Australian 20–35% range; very low fat diets lower testosterone in men (Whittaker 2021, <a href="https://doi.org/10.1016/j.jsbmb.2021.105878" target="_blank" rel="noopener">doi</a>). Fluids: about 35 ml per kg, plus 0.5 L on training days.</p></details>
+ <details class="tgmore"><summary>How it works</summary><p class="note">Maintenance is your resting burn (from your age, height and latest weight: the Ten Haaf equation if you train 3 or more days a week, as it fits people who train better, otherwise Mifflin-St Jeor; Ten Haaf 2014, <a href="https://doi.org/10.1371/journal.pone.0108460" target="_blank" rel="noopener">doi</a>; O'Neill 2023, <a href="https://doi.org/10.1007/s40279-023-01896-z" target="_blank" rel="noopener">doi</a>) × 1.55 on training days and × 1.35 on rest days. Protein defaults to 2.0 g per kg: gains in muscle level off around 1.6 g/kg, and more helps keep muscle in a deficit (Morton 2018, <a href="https://doi.org/10.1136/bjsports-2017-097608" target="_blank" rel="noopener">doi</a>; ISSN 2017, <a href="https://doi.org/10.1186/s12970-017-0177-8" target="_blank" rel="noopener">doi</a>; Helms 2014, <a href="https://doi.org/10.1186/1550-2783-11-20" target="_blank" rel="noopener">doi</a>). Older adults do better at the higher end (PROT-AGE, Bauer 2013, <a href="https://doi.org/10.1016/j.jamda.2013.05.021" target="_blank" rel="noopener">doi</a>). Deficits beyond about 500 kcal a day make muscle gain harder (Murphy 2022, <a href="https://doi.org/10.1111/sms.14075" target="_blank" rel="noopener">doi</a>). Fat stays at 20% of energy or more, in line with the Australian 20–35% range; very low fat diets lower testosterone in men (Whittaker 2021, <a href="https://doi.org/10.1016/j.jsbmb.2021.105878" target="_blank" rel="noopener">doi</a>). Fluids: about 35 ml per kg, plus 0.5 L on training days.</p></details>
  <p class="note tgdisc">General guide only. These targets are estimates from published research for healthy adults. They aren't medical or dietetic advice and don't suit everyone, for example during pregnancy, with kidney disease, diabetes or an eating disorder, or under 18. Check with your GP or an Accredited Practising Dietitian before making big changes, and adjust to how you're going.</p></div>`}
 function tgDraw(k){const s=(i,h)=>{const el=document.getElementById(i);if(el)el.innerHTML=h};s('tgkv',tgN(sd.tgt[k].kcal));s('tgdef',tgDef(k));s('tgpl',tgPl(k));s('tgfl',tgFl(k));s('tgout',tgOut(k));s('tgmsg','')}
 app.addEventListener('input',e=>{const t=e.target,q=t.dataset&&t.dataset.tgm;if(!q||!sd||!sd.tgt)return;const k=TGK(),m=tgMac(k),v=+t.value;
@@ -2617,6 +2630,31 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-lc]');if(!b||fi
  const keep=sd;sd=clone(S);if(!sd.tgt)sd.tgt=suggest(sd);sd.lowCarb=!S.lowCarb;tgCalc('train');tgCalc('rest');tgCommit();
  if(keep){keep.lowCarb=S.lowCarb;keep.tgt=clone(S.tgt);keep.mac=clone(S.mac);sd=keep}else sd=null;
  flash(S.lowCarb?'Low carb on: carbs 100 g, fat fills the rest. Saved.':'Low carb off: fat back to your set share, carbs fill the rest. Saved.');render()},true);
+// ======== 15 Dec 2026 (9): Today diary card + calorie ring, Eat week lunch once, Progress tiles first, Settings on More ========
+let wkLunchAll='';
+function wkLunchSet(W){const ns=[];for(let di=0;di<7;di++){const v=W.s[di+'|Lunch'],R=v&&recRef(v.r);if(R)ns.push(R.name)}const cnt={};ns.forEach(n=>cnt[n]=(cnt[n]||0)+1);const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];wkLunchAll=top&&top[1]>=3?top[0]:'';
+ return wkLunchAll?`<p class="wkall"><b>${top[1]===ns.length&&ns.length>=5?'Lunch all week':`Lunch ${top[1]} days`}:</b> ${esc(wkLunchAll)}</p>`:''}
+const diary0=diary;
+diary=function(){const D=diaryData();let tot=0;
+ const parts=D.map(d=>{if(d.rows.length)return null;return `<section class="fdmeal fdempty"><button class="fdrowadd" data-fdadd="${esc(d.m)}"><b>${esc(d.m)}</b><span>+ Add</span></button></section>`});
+ const full=diary0();const secs=full.split('<section class="fdmeal">').slice(1).map(x=>'<section class="fdmeal">'+x);
+ const out=D.map((d,i)=>d.rows.length?secs[i]:parts[i]);
+ const t=totals(sel);
+ return `<div class="fddiary"><div class="fddh"><b>Food diary</b><span>${Math.round(t.kcal).toLocaleString()} kcal logged</span></div>${out.join('')}</div>`};
+const leftStrip0=leftStrip;
+leftStrip=function(){const h=leftStrip0(),t=totals(sel),T=tgt(sel),pc=Math.max(0,Math.min(1,t.kcal/(T.kcal||1))),over=t.kcal>T.kcal*1.1,C=2*Math.PI*48,left=T.kcal-t.kcal;
+ const ring=`<div class="rg" role="img" aria-label="${Math.round(t.kcal)} of ${T.kcal} kcal"><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="48" fill="none" stroke="var(--line)" stroke-width="11"/><circle cx="56" cy="56" r="48" fill="none" stroke="${over?'var(--amber)':'var(--emb)'}" stroke-opacity="${pc>0?1:0}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(pc*C).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="rgt"><b>${Math.round(Math.abs(left)).toLocaleString()}</b><small>kcal ${left>=0?'left':'over'}</small><small>${Math.round(t.kcal).toLocaleString()} of ${T.kcal.toLocaleString()}</small></div></div>`;
+ const a=h.indexOf('<div class="fdk">'),b=h.indexOf('<div class="fdm">'),c=h.indexOf('<p class="note"',b);if(a<0||b<0||c<0)return h;
+ return h.slice(0,a)+`<div class="fdring">${ring}${h.slice(b,c).trim()}</div>\n `+h.slice(c)};
+const vBody2b0=vBody2b;
+vBody2b=function(){let h=vBody2b0();
+ const m=h.match(/<div class="card stats bstats">[\s\S]*?<\/div><\/div>/);
+ if(m){h=h.replace(m[0],'');h=h.replace('<h2>Progress</h2>','<h2>Progress</h2>'+m[0])}
+ return h.replace(/<summary>Your plan · [^<]*? · ([\d,]+) kcal/,'<summary>Your plan · $1 kcal')};
+const vMore0=vMore;
+vMore=function(){const L=[['#feedback','Feedback','Tell the app owner what works and what doesn\'t']];
+ const food=vMore0().match(/<h2>About the food data<\/h2>[\s\S]*?<\/div>/);
+ return setFolds(vSetup())+`<div class="card fdmore" style="margin-top:16px">${L.map(([h,t,s])=>`<a href="${h}"><span><b>${t}</b><small>${s}</small></span><span aria-hidden="true">›</span></a>`).join('')}</div>`+(food?food[0]:'')};
 boot();
 }
 </script>
