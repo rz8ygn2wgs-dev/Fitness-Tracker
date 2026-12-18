@@ -38,6 +38,7 @@ assert n1 == 1 and n2 == 1, (n1, n2)
 cust = cust.replace("${ownerCard()}", "", 1)
 # neutral wording in the recipe book
 for a, b in [("ADAM'S LUNCH", "SOLO LUNCH"),
+             ('Pellet smoker (Pitboss Lexington)', 'Pellet smoker'),
              ('"Lexington option', '"Pellet smoker option'),
              ('"**Lexington', '"**Pellet smoker'),
              ('"Lexington', '"Pellet smoker'),
