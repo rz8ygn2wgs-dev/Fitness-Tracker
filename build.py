@@ -34,6 +34,9 @@ cust, n2 = re.subn(r"/\*OWNER\{\*/// ======== 8 Dec 2026: Apple Health import.*?
                    "let hk={days:{},at:0,goal:10000,fillKg:true};const hkN=()=>0;function hkCard(){return ''}function hkTrends(){return ''}function hkOwner(){return ''}",
                    cust, flags=re.S)
 assert n1 == 1 and n2 == 1, (n1, n2)
+# Adam's fixed breakfast (Breakfast Smoothie) in Build my week: Adam's build only
+cust, n3 = re.subn(r"/\*ADAMBRK\*/const ADAM_BRK='[^']*';", "const ADAM_BRK='';", cust)
+assert n3 == 1, n3
 # Owner card never shows
 cust = cust.replace("${ownerCard()}", "", 1)
 # neutral wording in the recipe book
