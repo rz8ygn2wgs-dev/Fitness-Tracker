@@ -931,7 +931,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='19 Dec 2026 (2)';
+const APP_VERSION='20 Dec 2026';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1679,7 +1679,7 @@ function cardioForm0(){const A=ACT[ui.act]||ACT.Other;
 function cardioRows0(){const x=day(sel);if(!x.cardio.length)return '';
  return `<p class="grp">Cardio</p>${x.cardio.map((e,i)=>{const r=cardio(e,sel);return `<div class="it"><span>${esc(e.act)}<small>${Math.round(r.t)} min${r.inc?` · ${r1(r.inc)}%`:''}${r.pace||r.sp?` · ${fmtPace(r.pace||60/r.sp)} /km`:''}${e.hr?` · ${e.hr} bpm`:''}</small></span><span class="v">${r.km?r1(r.km)+' km · ':''}${r.asc?Math.round(r.asc)+' m up · ':''}${Math.round(r.kcal)} kcal</span><button class="x" data-del="cardio:${i}" aria-label="Delete cardio">×</button></div>`}).join('')}`}
 // ---- barcode ----
-let zx=null;function loadZX(){return zx||(zx=new Promise((ok,no)=>{if(window.ZXing)return ok(window.ZXing);const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';t.onload=()=>window.ZXing?ok(window.ZXing):no(new Error('lib'));t.onerror=()=>{zx=null;no(new Error('lib'))};document.head.appendChild(t)}))}
+let zx=null;function loadZX(){return zx||(zx=new Promise((ok,no)=>{if(window.ZXing)return ok(window.ZXing);const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';t.integrity='sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB';t.crossOrigin='anonymous';t.onload=()=>window.ZXing?ok(window.ZXing):no(new Error('lib'));t.onerror=()=>{zx=null;no(new Error('lib'))};document.head.appendChild(t)}))}
 async function decodeFile(file){let img;try{img=await createImageBitmap(file)}catch(e){const u=URL.createObjectURL(file);img=new Image();img.src=u;await img.decode()}
  if('BarcodeDetector' in window){try{const r=await new BarcodeDetector().detect(img);if(r[0]?.rawValue)return r[0].rawValue}catch(e){}}
  const Z=await loadZX(),F=Z.BarcodeFormat,h=new Map([[Z.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.ITF,F.QR_CODE]],[Z.DecodeHintType.TRY_HARDER,true]]),rd=new Z.MultiFormatReader();rd.setHints(h);
