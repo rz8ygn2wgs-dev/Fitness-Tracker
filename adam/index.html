@@ -325,6 +325,11 @@ h2{font-size:20px}h3{font-size:17px}
 .exr i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}
 .exr.dn i{background:var(--cF);border-color:var(--cF);color:#fff}.exr.on i{border-color:var(--emb)}
 .exr.on span{font-weight:700}.exr small{font-size:13px;color:var(--mute)}.exr.on small{color:var(--embT);font-weight:700}
+.ssg{border-left:4px solid var(--emb);background:var(--embS);border-radius:10px;margin:6px -6px;padding:0 10px 0 8px}.ssg .exr{border-bottom-color:color-mix(in srgb,var(--emb) 18%,transparent)}.ssg .exr:last-child{border-bottom:0}
+.ssh{margin:0;padding-top:8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--embT)}.sst{color:var(--embT);font-size:13px;margin-right:2px}
+.ssn{margin:6px 0 4px;font-size:14px;color:var(--mute)}.ssn b{color:var(--embT)}
+.pxlink{display:flex;justify-content:center;margin:2px 0}.pxlink .chip{min-height:32px;font-size:13px}.pxlink .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pxr.pss{border-left:4px solid var(--emb);padding-left:8px}
 /* 3-step first-run setup */
 .wzbar{display:flex;gap:6px;margin:16px 0 4px}.wzbar i{flex:1;height:5px;border-radius:3px;background:var(--line)}.wzbar i.on{background:var(--emb)}
 .wzgoal{display:grid;gap:8px}.wzgoal button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:left;padding:0 14px;cursor:pointer}
@@ -997,7 +1002,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='24 Dec 2026 (2)';
+const APP_VERSION='24 Dec 2026 (3)';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -2783,6 +2788,42 @@ vMore=function(){const L=[['#feedback','Feedback','Tell the app owner what works
  return setFolds(vSetup())+`<div class="card fdmore" style="margin-top:16px">${L.map(([h,t,s])=>`<a href="${h}"><span><b>${t}</b><small>${s}</small></span><span aria-hidden="true">›</span></a>`).join('')}</div>`+(food?food[0]:'')};
 app.addEventListener('click',e=>{const t=e.target.closest('[data-sv]');if(!t)return;const SV_ID=t.dataset.svid;ui.rsv=ui.rsv||{};const k=+t.dataset.sv,r=RBI[SV_ID];if(!r)return;if(k===svBase(r))delete ui.rsv[SV_ID];else ui.rsv[SV_ID]=k;saveUi();render()});
 app.addEventListener('click',e=>{const t=e.target.closest('[data-rver]');if(!t)return;ui.rver=t.dataset.rver;saveUi();render()});
+// ======== 24 Dec 2026 (3): supersets ========
+// pe.ss=true links an exercise to the next one in the program. A run of linked exercises is one superset (A, B...).
+// Train shows the run in a bracket (A1, A2) and, after a set, the logger moves to the next exercise in the run; rest comes after the last one.
+// Zhang 2025 meta-analysis (doi 10.1007/s40279-025-02176-8): supersets cut session time with similar volume, strength and hypertrophy.
+function ssInfo(ex){const g=new Array(ex.length).fill(null);let L=0;for(let i=0;i<ex.length;){let j=i;while(j<ex.length-1&&ex[j]&&ex[j].ss)j++;
+  if(j>i){const l=String.fromCharCode(65+L);for(let k=i;k<=j;k++)g[k]={L:l,n:k-i+1,s:i,e:j};L++}i=j+1}return g}
+function ssNext(prog,x,ci){const g=ssInfo(prog.ex)[ci];if(!g)return -1;const len=g.e-g.s+1;
+ for(let o=1;o<len;o++){const k=g.s+((ci-g.s+o)%len),p=prog.ex[k];if(exCount(x,p)<p.sets.length)return k}return -1}
+const sessTop1_ss=sessTop1;
+sessTop1=function(prog,cur,x){let h=sessTop1_ss(prog,cur,x);if(!prog||ui.pb||ed.prog)return h;const G=ssInfo(prog.ex);if(!G.some(Boolean))return h;
+ const a=h.indexOf('<div class="card exlist"');if(a>=0){const b=h.indexOf('</div>',a),inner=h.slice(h.indexOf('>',a)+1,b),btns=inner.match(/<button class="exr[\s\S]*?<\/button>/g)||[];
+  let out='';for(let i=0;i<btns.length;){const g=G[i];if(!g){out+=btns[i];i++;continue}
+   out+=`<div class="ssg" role="group" aria-label="Superset ${g.L}"><p class="ssh">Superset ${g.L} · one set of each, then rest</p>`;
+   for(let k=g.s;k<=g.e;k++)out+=btns[k].replace('<span>',`<span><b class="sst">${g.L}${k-g.s+1}</b> `);out+='</div>';i=g.e+1}
+  h=h.slice(0,h.indexOf('>',a)+1)+out+h.slice(b)}
+ const ci=curPe(prog,x),g=G[ci];if(g){const pe=prog.ex[ci],c=exCount(x,pe),R=Math.max(...prog.ex.slice(g.s,g.e+1).map(p=>p.sets.length)),nk=ssNext(prog,x,ci);
+  const tag=k=>`${g.L}${k-g.s+1} ${esc(dispEx(x,prog.ex[k]))}`;
+  const msg=c>=pe.sets.length?(nk>=0?`Next: ${tag(nk)}.`:'Superset done.'):nk<0?'Then rest.':nk>ci?`Next: ${tag(nk)}, no rest between.`:`Then rest, and back to ${tag(nk)}.`;
+  const nt=`<p class="ssn"><b>Superset ${g.L}${c<pe.sets.length?` · round ${Math.min(c+1,R)} of ${R}`:''}</b> ${msg}</p>`,q=h.indexOf('data-swapo="1"'),z=q<0?-1:h.indexOf('</div>',q);
+  h=z<0?h.replace('<div class="po-box">',nt+'<div class="po-box">'):h.slice(0,z+6)+nt+h.slice(z+6)}
+ return h};
+// after a set is logged, move to the next exercise in the superset
+let ssPre=null;
+app.addEventListener('click',e=>{const t=e.target.closest('#addset');ssPre=t?{n:day(sel).sets.length,ex:ui.ex}:null},true);
+app.addEventListener('click',e=>{if(!ssPre||!e.target.closest('#addset'))return;const pre=ssPre;ssPre=null;const x=day(sel);if(x.sets.length<=pre.n)return;
+ const pn=x.session||ui.sess,prog=findProg(pn);if(!prog)return;const ci=prog.ex.findIndex(pe=>pe.name===pre.ex||dispEx(x,pe)===pre.ex);if(ci<0)return;
+ const nk=ssNext(prog,x,ci);if(nk<0||nk===ci)return;const pe=prog.ex[nk];ui.sk=null;ui.eset=null;fillEx(pn,pe,x,Math.min(exCount(x,pe),pe.sets.length-1));saveUi();render()});
+// Edit program: a link between each pair of exercises
+const vLift_ss=vLift;
+vLift=function(){let h=vLift_ss();if(!ed.prog)return h;const ex=ed.prog.ex,G=ssInfo(ex);
+ for(let i=0;i<ex.length;i++){const row=`<div class="pxr" data-pxi="${i}">`,on=!!(ex[i-1]&&ex[i-1].ss&&G[i]);
+  const link=i?`<div class="pxlink"><button class="chip${on?' on':''}" data-plink="${i-1}" aria-pressed="${on}">${on?`⛓ Superset ${G[i].L} · tap to unlink`:'⛓ Superset with next'}</button></div>`:'';
+  h=h.replace(row,link+(G[i]?`<div class="pxr pss" data-pxi="${i}">`:'<div class="pxr" data-pxi="'+i+'" data-x="1">'))}
+ return h.replace(/ data-x="1"/g,'').replace('Hold ☰ and drag to change the order.','Hold ☰ and drag to change the order. Tap ⛓ between two exercises to do them as a superset: one set of each, then rest.')};
+app.addEventListener('click',e=>{const t=e.target.closest('[data-plink]');if(!t||!ed.prog)return;const i=+t.dataset.plink,p=ed.prog.ex[i];if(!p)return;ed.prog.name=val('prn')||ed.prog.name;
+ if(p.ss)delete p.ss;else p.ss=true;render()});
 boot();
 }
 </script>
