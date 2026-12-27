@@ -1124,14 +1124,14 @@ const stepFor=pe=>+pe?.step||guessStep(pe?.name||'');
 const incFor=ex=>guessStep(ex);
 const fmtKg=v=>String(Math.round(v*100)/100);
 // 20 Dec 2026 (4): band exercises log a band level (1–6) in z.band instead of kilograms
-// Adam's own bands: Readaeer tube set, [colour, kg, lb, swatch], converted from the maker's lb ratings. build.py blanks this in the customer build, which keeps the generic levels.
+// Adam's own bands: Readaeer loop set, [colour on the printed side, kg range printed on the band, swatch]. build.py blanks this in the customer build, which keeps the generic levels.
 const BAND_SET=null;
 const BANDS=BAND_SET?[...BAND_SET.map(b=>b[0]),'Two bands']:['Light','Medium','Heavy','X-heavy','XX-heavy','Two bands'];
-if(BAND_SET)PRESETS.forEach(p=>{if(p.note)p.note=p.note.replace(/pick the band you used \(Light[^)]*\) instead of typing kilograms\. Band colours differ[^.]*\./,'pick the Readaeer band you used, or Two bands. The weights are the maker\'s ratings, reached near full stretch, so they won\'t match the same dumbbell weight.')});
+if(BAND_SET)PRESETS.forEach(p=>{if(p.note)p.note=p.note.replace(/pick the band you used \(Light[^)]*\) instead of typing kilograms\. Band colours differ[^.]*\./,'pick the Readaeer band you used, or Two bands. Go by the colour on the printed side. The weights are the range printed on each band: the further you stretch it, the harder it pulls.')});
 const isBand=n=>/^band\b/i.test(String(n||''));
 const bandTxt=b=>BANDS[b-1]+(b<6?' band'+(BAND_SET?` (${BAND_SET[b-1][1]} kg)`:''):'');
-const bandPick=(at,cur)=>`<div class="f" style="flex-basis:100%"><label>Band</label><div class="bandg">${BANDS.map((b,i)=>`<button class="bandb" ${at}="${i+1}" aria-pressed="${cur===i+1}"><i style="height:${i<5?3+i*3:6}px${i===5?';box-shadow:0 8px 0 currentColor':''}${BAND_SET&&i<5?`;background:${BAND_SET[i][3]};box-shadow:0 0 0 1px rgba(255,255,255,.55)`:''}"></i>${b}${BAND_SET&&i<5?`<small>${BAND_SET[i][1]} kg · ${BAND_SET[i][2]} lb</small>`:''}</button>`).join('')}</div></div>`;
-const setLbl=z=>z.band?(BAND_SET&&z.band<6?BAND_SET[z.band-1][1]+' kg':BANDS[z.band-1]):z.kg?fmtKg(z.kg):'BW';
+const bandPick=(at,cur)=>`<div class="f" style="flex-basis:100%"><label>Band</label><div class="bandg">${BANDS.map((b,i)=>`<button class="bandb" ${at}="${i+1}" aria-pressed="${cur===i+1}"><i style="height:${i<5?3+i*3:6}px${i===5?';box-shadow:0 8px 0 currentColor':''}${BAND_SET&&i<5?`;background:${BAND_SET[i][2]};box-shadow:0 0 0 1px rgba(255,255,255,.55)`:''}"></i>${b}${BAND_SET&&i<5?`<small>${BAND_SET[i][1]} kg</small>`:''}</button>`).join('')}</div></div>`;
+const setLbl=z=>z.band?(BANDS[z.band-1]):z.kg?fmtKg(z.kg):'BW';
 const poOn=()=>S.po!==false;
 function overload(pn,pe){const ex=pe.name,[lo,hi]=rangeOf(pe),n=pe.sets.length,st=stepFor(pe);
  const ks=Object.keys(DAYS).filter(k=>k<sel&&DAYS[k].session===pn&&DAYS[k].sets?.some(z=>z.ex===ex)).sort();
