@@ -472,7 +472,13 @@ const failMsg=e=>/perm|denied|forbid|unauth/i.test(String(e?.code||'')+String(e?
 const LK='att-data-v1';let local=null;
 const localLoad=()=>{try{const s=localStorage.getItem(LK);const o=s?JSON.parse(s):{};localStorage.setItem(LK,JSON.stringify(o));return o}catch(e){return null}};
 const localSave=()=>{try{localStorage.setItem(LK,JSON.stringify(local))}catch(e){warn=/quota/i.test(String(e?.name)+String(e?.message))?'This browser is out of storage space, so that change was not saved. Copy a backup in Settings.':'This browser would not save that change. Copy a backup in Settings.';render()}};
-function applyDocs(m){const o={};for(const[id,v0]of Object.entries(m)){const v=clone(v0||{});
+// a backup or shared file can hold anything: where a number belongs, text with markup in it (or a nested value) becomes 0, so it can never reach the page as code
+const NUMK=new Set('kcal P C F Fi fl ml amt pid serves min km hr rpe spd inc asc kg reps rir band set weight waist hip chest arm neck bf water steps dist active rhr hrv sleep age height weight0 weekGoal pk fp ppl gm'.split(' '));
+const badNum=v=>typeof v==='string'?/[<>"'&]/.test(v):v!==null&&typeof v==='object';
+function safeNums(v,k,par,root){if(Array.isArray(v)){const rowNum=par==='items'&&root==='foods'?i=>i>1&&i!==7:k==='range'?()=>true:k==='m'?i=>i!==5:root==='plan'&&typeof v[0]==='string'?i=>i>1:null;
+  for(let i=0;i<v.length;i++)v[i]=rowNum&&rowNum(i)&&badNum(v[i])?0:safeNums(v[i],i,k,root);return v}
+ if(v&&typeof v==='object'){for(const q of Object.keys(v))v[q]=(NUMK.has(q)||k==='dr'||(q==='n'&&root==='mplan')||(q==='goal'&&root==='health'))&&badNum(v[q])?0:safeNums(v[q],q,k,root)}return v}
+function applyDocs(m){const o={};for(const[id,v0]of Object.entries(m)){const v=safeNums(clone(v0||{}),'','',id);
  if(id.startsWith('d-')){for(const k of['food','sets','cardio'])if(!Array.isArray(v[k]))v[k]=[];o[id.slice(2)]=v}
  else if(id==='settings')S={...DEF,...v};
  else if(id==='foods'){custom=v.items||[];codes=v.codes||{};recipes=v.recipes||[]}
@@ -611,6 +617,8 @@ MIXDEF.forEach(([id,t,name,comps])=>(t==='s'?[[1,''],[1.5,' (large)'],[2,' (doub
  const o={id:id+(x===2?'-d':x>1?'-l':''),t,name:name+suf,comps:c,m:m.map(v=>Math.round(v*10)/10),desc:c.map(([n,g])=>{const f=BASE.find(b=>b[0]===n);return /^Egg/.test(n)?`${g} g egg (about ${Math.max(1,Math.round(g/50))})`:`${g} ${f?f[7]:'g'} ${n.split(',')[0].toLowerCase()}`}).join(', ')};
  MIX.push(o);MIXI[o.id]=o}));
 const mixFoods=MIX.map(o=>[o.name,'1 serve',...o.m,'serves',1,'mix']);
+// program notes can arrive in a backup or shared file: show only bold, line breaks, note spans and doi/in-app links, everything else as plain text
+const noteHtml=s=>esc(s).replace(/&lt;(\/?b|br|\/a|\/span|span class=&quot;note&quot;)&gt;/g,(m,t)=>'<'+t.replace(/&quot;/g,'"')+'>').replace(/&lt;a href=&quot;(https:\/\/doi\.org\/[\w.\/()-]+|#[a-z]+)&quot;(?: target=&quot;_blank&quot; rel=&quot;noopener&quot;)?&gt;/g,(m,u)=>`<a href="${u}"${u[0]==='#'?'':' target="_blank" rel="noopener"'}>`);
 const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 const SLOTS=['Breakfast','Lunch','Dinner','Snack','Evening snack'],SLOTMEAL={Breakfast:'Breakfast',Lunch:'Lunch',Dinner:'Dinner',Snack:'Afternoon snack','Evening snack':'Evening snack'};
 const STORES=['ALDI','Coles','Woolworths','IGA','Costco','Harris Farm','Butcher','Greengrocer','Asian grocer','Health food store'];
@@ -987,7 +995,7 @@ app.addEventListener('toggle',e=>{if(e.target.dataset?.rep){ui.rep=e.target.open
 // ---- add a meal plan, recipes or programs from a file, keeping everything already here ----
 function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){return 'That isn\'t a tracker file.'}
  if(!b||b.app!=='adams-training-tracker'||!b.docs||typeof b.docs!=='object')return 'That isn\'t a tracker file.';
- const D=b.docs,got=[];
+ const D=b.docs,got=[];for(const k of Object.keys(D))D[k]=safeNums(D[k],'','',k);
  if(D.mplan&&typeof D.mplan==='object'){const ws=Object.keys(D.mplan).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k));ws.forEach(k=>mp[k]=clone(D.mplan[k]));if(ws.length){saveMp();got.push(ws.length+' week'+(ws.length>1?'s':'')+' of meal plans')}}
  if(D.foods){let r=0;let c2=0;(D.foods.recipes||[]).forEach(x=>{if(!x||!x.name)return;const i=recipes.findIndex(y=>y.name===x.name);if(i<0){recipes=[...recipes,clone(x)];r++}else if(JSON.stringify(recipes[i])!==JSON.stringify(x)){recipes=recipes.map((y,j)=>j===i?clone(x):y);r++}});
   (D.foods.items||[]).forEach(c=>{if(!Array.isArray(c)||!c[0])return;const i=custom.findIndex(y=>y[0]===c[0]);if(i<0){custom=[...custom,clone(c)];c2++}else if(JSON.stringify(custom[i])!==JSON.stringify(c)){custom=custom.map((y,j)=>j===i?clone(c):y);c2++}});saveFoods();if(r)got.push(r+' recipe'+(r>1?'s':''));if(c2)got.push(c2+' food'+(c2>1?'s':''))}
@@ -1002,7 +1010,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='24 Dec 2026 (4)';
+const APP_VERSION='27 Dec 2026';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1399,7 +1407,7 @@ function sessTop1(prog,cur,x){
  <div class="setrow">${chips}</div>
  <div class="row">${bandEx?`<div class="f" style="flex-basis:100%"><label>Band</label><div class="bandg">${BANDS.map((b,i)=>`<button class="bandb" data-bl="${i+1}" aria-pressed="${ui.bl===i+1}"><i style="height:${i<5?3+i*3:6}px${i===5?';box-shadow:0 8px 0 currentColor':''}"></i>${b}</button>`).join('')}</div></div>`:`<div class="f" style="flex-basis:100%"><label for="kg">Weight (kg, blank = bodyweight)</label><div class="step"><button data-step="kg:-${st}" aria-label="${st} kg less">−</button><input id="kg" type="number" inputmode="decimal" step="0.5" min="0" placeholder="BW" value="${esc(ui.kg??'')}"><button data-step="kg:${st}" aria-label="${st} kg more">+</button></div></div>`}<div class="f" style="flex-basis:100%"><label for="rp">Reps</label><div class="step"><button data-step="reps:-1" aria-label="1 rep less">−</button><input id="rp" type="number" inputmode="numeric" step="1" min="0" value="${esc(ui.reps??'')}"><button data-step="reps:1" aria-label="1 rep more">+</button></div></div></div>
  <div class="f" style="margin-top:8px"><label>RIR (reps in reserve, optional)</label><div class="seg">${[0,1,2,3,4,5].map(v=>`<button class="chip" data-rir="${v}" aria-pressed="${ui.rir===v}">${v}</button>`).join('')}</div></div>
- <div class="row" style="margin-top:10px">${btn}</div></div>${prog.note?`<details class="fold"><summary>About this program<span class="car" aria-hidden="true">▾</span></summary><div class="card"><p class="note" style="line-height:1.55;margin:0">${prog.note}</p></div></details>`:''}`}
+ <div class="row" style="margin-top:10px">${btn}</div></div>${prog.note?`<details class="fold"><summary>About this program<span class="car" aria-hidden="true">▾</span></summary><div class="card"><p class="note" style="line-height:1.55;margin:0">${noteHtml(prog.note)}</p></div></details>`:''}`}
 // session clicks (capture phase so set edits clear before the shared handlers re-render)
 app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.del&&/^sets:/.test(d.del)){ui.eset=null;ui.sk=null}
