@@ -40,6 +40,9 @@ assert n3 == 1, n3
 # Adam's Readaeer band colours and weights: Adam's build only
 cust, n4 = re.subn(r"/\*ADAMBANDS\*/const BAND_SET=.*?\]\];", "const BAND_SET=null;", cust)
 assert n4 == 1, n4
+# Adam's five band days: Adam's build only
+cust, n5 = re.subn(r"/\*ADAMBANDPROGS\{\*/.*?/\*\}ADAMBANDPROGS\*/\n?", "", cust, flags=re.S)
+assert n5 == 1, n5
 # Owner card never shows
 cust = cust.replace("${ownerCard()}", "", 1)
 # neutral wording in the recipe book
