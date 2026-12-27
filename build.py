@@ -37,6 +37,9 @@ assert n1 == 1 and n2 == 1, (n1, n2)
 # Adam's fixed breakfast (Breakfast Smoothie) in Build my week: Adam's build only
 cust, n3 = re.subn(r"/\*ADAMBRK\*/const ADAM_BRK='[^']*';", "const ADAM_BRK='';", cust)
 assert n3 == 1, n3
+# Adam's Readaeer band colours and weights: Adam's build only
+cust, n4 = re.subn(r"/\*ADAMBANDS\*/const BAND_SET=.*?\]\];", "const BAND_SET=null;", cust)
+assert n4 == 1, n4
 # Owner card never shows
 cust = cust.replace("${ownerCard()}", "", 1)
 # neutral wording in the recipe book
