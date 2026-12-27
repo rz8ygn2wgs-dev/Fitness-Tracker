@@ -377,6 +377,19 @@ h2{font-size:20px}h3{font-size:17px}
 .fdring{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center}.fdring .rg{position:relative;width:112px;height:112px}.fdring svg{width:112px;height:112px;transform:rotate(-90deg)}.fdring .rgt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.fdring .rgt b{font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}.fdring .rgt small{font-size:12px;color:var(--mute)}
 .fdring .fdm{display:grid;grid-template-columns:1fr;gap:6px;margin:0}.fdring .fdm>div{display:grid;grid-template-columns:4.2em minmax(0,1fr);column-gap:8px;align-items:center}.fdring .fdm span{font-size:13px}.fdring .fdm b{font-size:13px;text-align:right}.fdring .fdm .fdtr{grid-column:1/-1}.fdring .fdm small{display:none}
 .bandg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bandb{border:1px solid var(--line);border-radius:12px;min-height:52px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px}.bandb i{display:block;width:34px;border-radius:3px;background:var(--line);color:var(--line)}.bandb[aria-pressed=true]{border-color:var(--emb);background:var(--embS);color:var(--embT);font-weight:700}.bandb[aria-pressed=true] i{background:var(--emb);color:var(--emb)}
+/* rest timer between sets */
+.restr{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.restr label{font-size:14px;font-weight:500;color:var(--mute)}.restr select{width:auto;flex:0 1 7.5em}.restr .btn{margin-left:auto}
+#restbar{position:fixed;left:0;right:0;bottom:calc(61px + env(safe-area-inset-bottom));z-index:24;max-width:640px;margin:0 auto;background:#14202B;color:#fff;border-radius:16px 16px 0 0;overflow:hidden}
+#restbar[hidden]{display:none}
+#restbar .rbp{height:5px;background:rgba(255,255,255,.18)}#restbar .rbp i{display:block;height:100%;width:100%;background:#F2894F;transform-origin:left}
+#restbar .rbb{display:flex;align-items:center;gap:8px;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
+#restbar .rbt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.1}#restbar .rbt small{font-size:13px;color:#C3CCD3}
+#restbar .rbt b{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+#restbar button{min-height:44px;min-width:52px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#restbar.over{background:var(--emb)}#restbar.over .rbp{display:none}#restbar.over .rbt b{font-size:20px}#restbar.over .rbt small{color:#fff}#restbar.over [data-rest="-15"],#restbar.over [data-rest="15"]{display:none}
+html.resting #app .wrap{padding-bottom:calc(170px + env(safe-area-inset-bottom))!important}html.resting #app .toast{bottom:calc(150px + env(safe-area-inset-bottom))!important}
+@media print{#restbar{display:none!important}}
 </style>
 </head>
 <body>
@@ -1010,7 +1023,7 @@ function mergeBackup(txt){let b;try{b=JSON.parse(String(txt).trim())}catch(er){r
 app.addEventListener('change',e=>{const t=e.target;if(t.id!=='bkadd')return;const f=t.files?.[0];t.value='';if(!f)return;
  f.text().then(txt=>{const r=mergeBackup(txt);if(typeof r==='string'){flash(r);return}offerUndo('Added '+r.ok.join(', '),null);ui.pv='week';saveUi();location.hash='plan';render()}).catch(()=>flash('That file could not be read.'))});
 // ---- version, test-copy banner, backup reminder ----
-const APP_VERSION='27 Dec 2026';
+const APP_VERSION='28 Dec 2026';
 const LIVE_URL='https://rz8ygn2wgs-dev.github.io/Fitness-Tracker/';
 const isLive=/github\.io$/.test(location.hostname);
 function testBanner(){if(isLive||view()!=='today')return '';return `<div class="banner">This is a test copy. Entries here are kept apart from the live tracker at <a href="${LIVE_URL}" target="_blank" rel="noopener">rz8ygn2wgs-dev.github.io/Fitness-Tracker</a>.</div>`}
@@ -1407,7 +1420,7 @@ function sessTop1(prog,cur,x){
  <div class="setrow">${chips}</div>
  <div class="row">${bandEx?`<div class="f" style="flex-basis:100%"><label>Band</label><div class="bandg">${BANDS.map((b,i)=>`<button class="bandb" data-bl="${i+1}" aria-pressed="${ui.bl===i+1}"><i style="height:${i<5?3+i*3:6}px${i===5?';box-shadow:0 8px 0 currentColor':''}"></i>${b}</button>`).join('')}</div></div>`:`<div class="f" style="flex-basis:100%"><label for="kg">Weight (kg, blank = bodyweight)</label><div class="step"><button data-step="kg:-${st}" aria-label="${st} kg less">−</button><input id="kg" type="number" inputmode="decimal" step="0.5" min="0" placeholder="BW" value="${esc(ui.kg??'')}"><button data-step="kg:${st}" aria-label="${st} kg more">+</button></div></div>`}<div class="f" style="flex-basis:100%"><label for="rp">Reps</label><div class="step"><button data-step="reps:-1" aria-label="1 rep less">−</button><input id="rp" type="number" inputmode="numeric" step="1" min="0" value="${esc(ui.reps??'')}"><button data-step="reps:1" aria-label="1 rep more">+</button></div></div></div>
  <div class="f" style="margin-top:8px"><label>RIR (reps in reserve, optional)</label><div class="seg">${[0,1,2,3,4,5].map(v=>`<button class="chip" data-rir="${v}" aria-pressed="${ui.rir===v}">${v}</button>`).join('')}</div></div>
- <div class="row" style="margin-top:10px">${btn}</div></div>${prog.note?`<details class="fold"><summary>About this program<span class="car" aria-hidden="true">▾</span></summary><div class="card"><p class="note" style="line-height:1.55;margin:0">${noteHtml(prog.note)}</p></div></details>`:''}`}
+ <div class="row" style="margin-top:10px">${btn}</div>${restRow()}</div>${prog.note?`<details class="fold"><summary>About this program<span class="car" aria-hidden="true">▾</span></summary><div class="card"><p class="note" style="line-height:1.55;margin:0">${noteHtml(prog.note)}</p></div></details>`:''}`}
 // session clicks (capture phase so set edits clear before the shared handlers re-render)
 app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.del&&/^sets:/.test(d.del)){ui.eset=null;ui.sk=null}
@@ -1764,7 +1777,7 @@ function vLift(){rollPrograms();const _pb=bests(sel),_pr=new Set();day(sel).sets
  <p class="note">${esc(last(ui.ex))||'No earlier sets of this exercise.'} This will be set ${n+1}.</p>
  <div class="row"><div class="f" style="flex-basis:100%"><label for="kg">Weight (kg, blank = bodyweight)</label><div class="step"><button data-step="kg:-2.5" aria-label="2.5 kg less">−</button><input id="kg" type="number" inputmode="decimal" step="0.5" min="0" placeholder="BW" value="${esc(ui.kg??'')}"><button data-step="kg:2.5" aria-label="2.5 kg more">+</button></div></div><div class="f" style="flex-basis:100%"><label for="rp">Reps</label><div class="step"><button data-step="reps:-1" aria-label="1 rep less">−</button><input id="rp" type="number" inputmode="numeric" step="1" min="0" value="${esc(ui.reps??'')}"><button data-step="reps:1" aria-label="1 rep more">+</button></div></div></div>
  <div class="f" style="margin-top:8px"><label>RIR (reps in reserve)</label><div class="seg">${[0,1,2,3,4,5].map(v=>`<button class="chip" data-rir="${v}" aria-pressed="${ui.rir===v}">${v}</button>`).join('')}</div></div>
- <div class="row" style="margin-top:10px"><button class="btn" id="addset">Add set ${n+1}</button>${x.sets.length?'<button class="btn q" id="rep">Repeat last set</button>':''}</div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="addset">Add set ${n+1}</button>${x.sets.length?'<button class="btn q" id="rep">Repeat last set</button>':''}</div>${restRow()}
  <details style="margin-top:6px"><summary>Exercise not in the list? Add your own</summary><div class="row"><div class="f w"><label for="nex">Exercise name</label><input id="nex"></div><button class="btn q" id="nexadd">Add exercise</button></div></details></div>`}${prog?'':offSets(null)}
  ${doneCard()}${ed.prog?progCard:''}
  <details class="fold" data-tfo="cardio" ${(ui.topen||[]).includes('cardio')?'open':''}><summary>Log cardio<small>${x.cardio.length?x.cardio.length+' logged today':'treadmill, walks, RPM'}</small><span class="car" aria-hidden="true">▾</span></summary>${cardioForm()}${x.cardio.length?'<div class="card">'+cardioRows()+'</div>':''}</details>
@@ -2771,6 +2784,52 @@ vLift=function(){let h=vLift_ss();if(!ed.prog)return h;const ex=ed.prog.ex,G=ssI
  return h.replace(/ data-x="1"/g,'').replace('Hold ☰ and drag to change the order.','Hold ☰ and drag to change the order. Tap ⛓ between two exercises to do them as a superset: one set of each, then rest.')};
 app.addEventListener('click',e=>{const t=e.target.closest('[data-plink]');if(!t||!ed.prog)return;const i=+t.dataset.plink,p=ed.prog.ex[i];if(!p)return;ed.prog.name=val('prn')||ed.prog.name;
  if(p.ss)delete p.ss;else p.ss=true;render()});
+// ======== 28 Dec 2026: rest timer between sets ========
+// Starts when a set is logged today, unless the next exercise in a superset follows with no rest or the program is finished.
+// Works from the clock time it ends (ui.restEnd), so it stays right if the phone locks or the app reloads.
+// Lengths: Singer 2024 (doi 10.3389/fspor.2024.1429789): small muscle benefit from resting over 60 s, little difference past 90 s.
+// Schoenfeld 2016 (doi 10.1519/JSC.0000000000001272): 3 min beat 1 min for strength in trained men.
+const REST_OPT=[0,60,90,120,150,180,240];
+const restLen=()=>REST_OPT.includes(ui.rest)?ui.rest:90;
+const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+function restRow(){if(sel!==today)return '';const L=restLen();
+ return `<div class="restr"><label for="restsel">Rest timer</label><select id="restsel">${REST_OPT.map(v=>`<option value="${v}" ${v===L?'selected':''}>${v?mmss(v):'Off'}</option>`).join('')}</select>${L?'<button class="btn q" id="restgo">Start rest</button>':''}</div>`}
+let restT=0,restAC=null,restWL=null;
+const restBar=document.createElement('div');restBar.id='restbar';restBar.hidden=true;
+restBar.innerHTML='<div class="rbp"><i></i></div><div class="rbb"><div class="rbt"><small role="status"></small><b role="timer"></b></div><button data-rest="-15" aria-label="15 seconds less">−15</button><button data-rest="15" aria-label="15 seconds more">+15</button><button data-rest="end">Skip</button></div>';
+document.body.appendChild(restBar);
+const setTxt=(el,t)=>{if(el.textContent!==t)el.textContent=t};
+// sound: the audio must be opened by a tap, so it is opened when the rest starts and plays when it ends
+function restAudio(){try{if(navigator.audioSession)navigator.audioSession.type='ambient';restAC=restAC||new(window.AudioContext||window.webkitAudioContext)();if(restAC.state!=='running')restAC.resume().catch(()=>{})}catch(e){restAC=null}}
+function restBeep(){try{navigator.vibrate?.([200,100,200])}catch(e){}
+ if(!restAC||restAC.state!=='running')return;const t0=restAC.currentTime+.05;
+ [0,.25,.5].forEach((o,i)=>{const os=restAC.createOscillator(),g=restAC.createGain();os.frequency.value=i===2?1175:880;g.gain.setValueAtTime(0,t0+o);g.gain.linearRampToValueAtTime(.35,t0+o+.02);g.gain.exponentialRampToValueAtTime(.001,t0+o+.2);os.connect(g).connect(restAC.destination);os.start(t0+o);os.stop(t0+o+.22)})}
+// keep the screen on while resting, where the phone allows it
+async function restWake(on){if(!on){const w=restWL;restWL=null;try{await w?.release()}catch(e){}return}
+ if(restWL||document.visibilityState!=='visible')return;try{const w=await navigator.wakeLock?.request('screen');if(!w)return;if(!restT||restWL){w.release();return}restWL=w;w.addEventListener('release',()=>{if(restWL===w)restWL=null})}catch(e){}}
+function restStart(){const L=restLen();if(!L)return;ui.restEnd=Date.now()+L*1000;ui.restLen=L;ui.restDone=false;saveUi();restAudio();restRun()}
+function restStop(){ui.restEnd=0;ui.restDone=false;saveUi();clearInterval(restT);restT=0;restWake(false);restDraw()}
+function restRun(){clearInterval(restT);restT=setInterval(restTick,250);restWake(true);restDraw()}
+function restTick(){const late=Date.now()-ui.restEnd;if(late>=0&&!ui.restDone){ui.restDone=true;saveUi();if(late<3000)restBeep();restWake(false)}
+ if(late>300000){restStop();return}restDraw()}
+function restDraw(){const show=!!ui.restEnd&&view()==='training';restBar.hidden=!show;document.documentElement.classList.toggle('resting',show);if(!show)return;
+ const left=Math.max(0,Math.ceil((ui.restEnd-Date.now())/1000)),over=left<=0,q=x=>restBar.querySelector(x);
+ restBar.classList.toggle('over',over);setTxt(q('small'),over?'Rest done':'Rest');setTxt(q('b'),over?'Start your next set':mmss(left));setTxt(q('[data-rest="end"]'),over?'OK':'Skip');
+ q('i').style.transform=`scaleX(${Math.min(1,left/(ui.restLen||90))})`}
+restBar.addEventListener('click',e=>{const t=e.target.closest('[data-rest]');if(!t)return;const k=t.dataset.rest;if(k==='end'){restStop();return}
+ restAudio();ui.restEnd+=+k*1000;ui.restLen=Math.max(ui.restLen||90,Math.ceil((ui.restEnd-Date.now())/1000));saveUi();restTick()});
+window.addEventListener('hashchange',restDraw);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&restT){if(!ui.restDone)restWake(true);restTick()}});
+app.addEventListener('change',e=>{if(e.target.id!=='restsel')return;ui.rest=+e.target.value;saveUi();if(!ui.rest)restStop();render()});
+app.addEventListener('click',e=>{if(e.target.closest('#restgo'))restStart()});
+let restPre=null;
+app.addEventListener('click',e=>{const t=e.target.closest('#addset,#rep,#addsetf');restPre=t?{n:day(sel).sets.length,id:t.id}:null},true);
+app.addEventListener('click',e=>{if(!restPre||!e.target.closest('#addset,#rep,#addsetf'))return;const pre=restPre;restPre=null;const x=day(sel);if(sel!==today||x.sets.length<=pre.n||!restLen())return;
+ const prog=findProg(x.session||ui.sess);
+ if(prog&&pre.id==='addset'){const ex=x.sets[x.sets.length-1].ex,ci=prog.ex.findIndex(pe=>pe.name===ex||dispEx(x,pe)===ex);
+  if(prog.ex.every(pe=>exCount(x,pe)>=pe.sets.length)||(ci>=0&&ssNext(prog,x,ci)>ci)){restStop();return}}
+ restStart()});
+if(ui.restEnd&&Date.now()-ui.restEnd<300000)restRun();else if(ui.restEnd)ui.restEnd=0;
 boot();
 }
 </script>
